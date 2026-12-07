@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "profileId": "minimal-x86_64",
+  "displayName": "PC Game Minimal x86-64 Runtime",
+  "targetAndroidAbi": "arm64-v8a",
+  "targetWindowsArchitecture": "x86_64",
+  "apkPayload": [],
+  "requiredComponents": [
+    {
+      "id": "box64",
+      "architecture": "arm64-v8a",
+      "role": "x86_64-instruction-translation",
+      "delivery": "separate-tzst",
+      "required": true
+    },
+    {
+      "id": "wine-x86_64",
+      "architecture": "x86_64",
+      "role": "windows-api-compatibility",
+      "delivery": "separate-tzst",
+      "required": true
+    },
+    {
+      "id": "glibc-rootfs-x86_64",
+      "architecture": "x86_64",
+      "role": "wine-and-box64-userspace-dependencies",
+      "delivery": "separate-tzst",
+      "required": true,
+      "mustMatchRuntimeBuild": true
+    }
+  ],
+  "platformComponents": [
+    {
+      "id": "android-system-vulkan",
+      "role": "gpu-driver-and-vulkan-loader",
+      "delivery": "android-system",
+      "required": "when-graphics-backend-needs-vulkan"
+    },
+    {
+      "id": "android-audio-input",
+      "role": "audio-and-input-integration",
+      "delivery": "android-platform",
+      "required": true
+    }
+  ],
+  "optionalComponents": [
+    {
+      "id": "dxvk",
+      "role": "d3d9-d3d11-to-vulkan",
+      "delivery": "separate-tzst",
+      "installByDefault": false
+    },
+    {
+      "id": "vkd3d-proton",
+      "role": "d3d12-to-vulkan",
+      "delivery": "separate-tzst",
+      "installByDefault": false
+    },
+    {
+      "id": "d8vk",
+      "role": "d3d8-to-vulkan",
+      "delivery": "separate-tzst",
+      "installByDefault": false
+    }
+  ],
+  "excludedFromInitialProfile": [
+    "proton-as-second-default-runtime",
+    "box86",
+    "arm64ec",
+    "fex",
+    "turnip-on-mali",
+    "bundled-game-files",
+    "precreated-wine-prefixes"
+  ],
+  "payloadIntegrity": {
+    "downloadProtocol": "https",
+    "temporarySuffix": ".part",
+    "digest": "sha256",
+    "verifyBeforeExtraction": true,
+    "safeExtractionRequired": true,
+    "atomicActivationRequired": true
+  },
+  "status": "design-only-no-payload-urls-or-digests"
+}
