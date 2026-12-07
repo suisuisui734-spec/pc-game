@@ -12,7 +12,7 @@ Box64 remains the CPU translation layer. It executes x86-64 Linux userspace bina
 
 The intended APK contains Box64 ARM64, a pinned x86-64 Proton redistributable, matching x86-64 glibc userspace/rootfs, a versioned manifest, SHA-256 digests, and upstream notices.
 
-Bootstrap verifies the manifest, rejects unsafe archive paths and links, extracts into app-private staging storage, verifies files, then atomically activates the runtime. It must recover from interrupted extraction. Runtime management remains internal; no Runtime tab is exposed.
+RuntimeBootstrap verifies the APK-bundled manifest and per-file SHA-256 digests, validates relative paths, copies individual payload assets into app-private staging storage, and atomically activates the runtime with rollback. It uses a file lock to serialize installers. Runtime management remains internal; no Runtime tab is exposed.
 
 ## Android graphics
 
@@ -20,7 +20,7 @@ Use Android system Vulkan and the device vendor driver. Query actual Vulkan exte
 
 ## Current implementation status
 
-The repository has a Box64 build script and the current Android workflow contains a Box64 build step. The prior successful workflow run 53 was triggered before that workflow step was added, so it did not validate Box64. No Proton payload, matching glibc rootfs, manifest, safe extraction/bootstrap, prefix manager, Vulkan rendering bridge, or Windows process launcher is validated. The current APK must not claim Windows game support.
+The repository has a reproducible Box64 build script, and CI run 64 completed the Box64 build and debug APK packaging. The packaged Box64 asset was inspected as an ELF64 AArch64 PIE with /system/bin/linker64 and its SHA-256 matched the sidecar. RuntimeBootstrap source is present, but no Proton payload, matching glibc rootfs, runtime manifest, prefix manager, Vulkan rendering bridge, or Windows process launcher is validated. The run-64 APK predates RuntimeBootstrap. The current APK must not claim Windows game support.
 
 ## Integration sequence
 
