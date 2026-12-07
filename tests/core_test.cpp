@@ -140,5 +140,34 @@ int main() {
         assert(empty_budget.instructions == 0);
     }
 
+
+    // A 32-bit destination write zero-extends into the 64-bit register.
+    {
+        constexpr std::array<std::uint8_t, 6> code{0xB8, 0xEF, 0xCD, 0xAB, 0x89, 0xF4};
+        State state{};
+        state.gpr[0] = 0xFFFF000000000000ULL;
+        const auto result = execute(Mode::X86_64, code, state);
+        assert(result.reason == StopReason::Halted);
+        assert(state.gpr[0] == 0x89ABCDEFULL);
+    }
+
+    // A short conditional branch outside the supplied code buffer is rejected.
+    {
+        constexpr std::array<std::uint8_t, 2> code{0x74, 0x7F};
+        State state{};
+        state.rflags |= pcgame::cpu::flag::Zero;
+        const auto result = execute(Mode::X86_32, code, state);
+        assert(result.reason == StopReason::InvalidInstruction);
+    }
+
+    // A guest loop cannot exceed the configured instruction budget.
+    {
+        constexpr std::array<std::uint8_t, 2> code{0x75, 0xFE}; // JNZ to self
+        State state{};
+        const auto result = execute(Mode::X86_32, code, state, 3);
+        assert(result.reason == StopReason::StepLimit);
+        assert(result.instructions == 3);
+    }
+
     return 0;
 }
