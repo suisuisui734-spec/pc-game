@@ -15,13 +15,13 @@ Proton's bundled graphics components, including DXVK and VKD3D-Proton where pres
 
 ## Packaging and bootstrap requirements
 
-The final APK target bundles the runtime archive in assets. On first launch, an internal bootstrap verifies the manifest and digests, safely extracts into app-private staging storage, verifies extracted files, and atomically activates the runtime. Reject path traversal, unsafe links, and device nodes. Extraction runs off the UI thread and uses a single-flight lock. Failed extraction must leave the previous valid runtime intact.
+The final APK target bundles individual runtime payload files under assets/runtime/payload plus assets/runtime/manifest.json. RuntimeBootstrap copies files on an IO dispatcher into app-private staging storage, verifies declared sizes and SHA-256 digests, then atomically activates the directory with rollback. Relative paths are validated and files are copied individually rather than extracting an archive, avoiding archive symlink/device-node handling. A process-wide file lock serializes concurrent bootstrap attempts. The manifest is protected by the APK signature; per-file hashes detect incomplete or corrupted payloads.
 
 The installed runtime consumes additional private storage. APK compressed size and installed size must both be measured; a complete Proton distribution may make the APK substantially larger than the current UI-only APK.
 
 ## Current status (not yet integrated)
 
-No Proton redistributable, matching glibc rootfs, signed/versioned manifest, or runtime bootstrap is present. Box64 has a reproducible build script, but the prior successful CI run did not execute that step because the workflow update landed after the run. The current APK therefore does not contain a verified Box64 payload either. Do not mark runtime ready or launch games until all components pass integration tests.
+RuntimeBootstrap is now implemented for manifest-driven, app-private installation. It copies individual APK assets into staging, checks sizes and SHA-256 digests, verifies executable bits, serializes installers with a file lock, and activates the directory by rename with rollback. The manifest and Proton payload are not present yet, so the bootstrap correctly reports PayloadMissing and does not mark the runtime ready. CI run 64 successfully built Box64 and packaged it in the APK, but the APK from that run predates RuntimeBootstrap. Do not mark runtime ready or launch games until Proton, matching glibc, bootstrap assets, and device execution tests pass.
 
 ## Compatibility scope
 
