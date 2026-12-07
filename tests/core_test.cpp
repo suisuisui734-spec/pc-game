@@ -95,13 +95,13 @@ int main() {
 
     // CMP sets ZF; JZ skips the NOP and reaches HLT.
     {
-        constexpr std::array<std::uint8_t, 13> code{
+        constexpr std::array<std::uint8_t, 14> code{
             0xB8, 0, 0, 0, 0, 0x3D, 0, 0, 0, 0,
-            0x74, 0x01, 0x90
+            0x74, 0x01, 0x90, 0xF4
         };
         State state{};
         const auto result = execute(Mode::X86_32, code, state);
-        assert(result.reason == StopReason::Returned);
+        assert(result.reason == StopReason::Halted);
         assert((state.rflags & pcgame::cpu::flag::Zero) != 0);
     }
 
