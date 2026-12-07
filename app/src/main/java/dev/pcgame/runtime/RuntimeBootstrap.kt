@@ -8,6 +8,9 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -30,7 +33,7 @@ internal class RuntimeBootstrap(context: Context) {
         data class Failed(val reason: String) : Result
     }
 
-    private data class PayloadFile(val path: String, val size: Long, val sha256: String, val executable: Boolean)
+    private data class PayloadFile(\n        val path: String, val type: String, val size: Long, val sha256: String,\n        val executable: Boolean, val linkTarget: String?\n    )
     private data class Manifest(
         val version: String,
         val profileId: String,
@@ -117,14 +120,36 @@ internal class RuntimeBootstrap(context: Context) {
             val path = item.getString("path")
             validateRelativePath(path)
             require(seen.add(path)) { "Duplicate runtime path: $path" }
-            val size = item.getLong("size")
-            val digest = item.getString("sha256").lowercase(Locale.ROOT)
-            require(size >= 0L) { "Negative file size: $path" }
-            require(SHA256.matches(digest)) { "Invalid SHA-256 for $path" }
-            total = Math.addExact(total, size)
-            files += PayloadFile(path, size, digest, item.optBoolean("executable", false))
+            val type = item.optString("type", "file")
+            require(type == "file" || type == "symlink") { "Unsupported payload entry type: $type" }
+            if (type == "file") {
+                val size = item.getLong("size")
+                val digest = item.getString("sha256").lowercase(Locale.ROOT)
+                require(size >= 0L) { "Negative file size: $path" }
+                require(SHA256.matches(digest)) { "Invalid SHA-256 for $path" }
+                total = Math.addExact(total, size)
+                files += PayloadFile(path, type, size, digest, item.optBoolean("executable", false), null)
+            } else {
+                val target = item.getString("target")
+                validateLinkTarget(path, target)
+                files += PayloadFile(path, type, 0L, "", false, target)
+            }
         }
-        require(total > 0L) { "Runtime payload is empty" }
+        val linkPaths = files.filter { it.type == "symlink" }.map { it.path }.toSet()
+        files.forEach { entry ->
+            val parents = entry.path.split('/').dropLast(1)
+            var prefix = ""
+            parents.forEach { segment ->
+                prefix = if (prefix.isEmpty()) segment else "$prefix/$segment"
+                require(prefix !in linkPaths) { "Payload entry is nested under a symlink: ${entry.path}" }
+            }
+            if (entry.type == "symlink") {
+                require(files.none { it.path.startsWith(entry.path + "/") }) {
+                    "Symlink cannot be a parent of another payload entry: ${entry.path}"
+                }
+            }
+        }
+        require(total > 0L && files.any { it.type == "file" }) { "Runtime payload has no regular files" }
         return Manifest(version, profileId, files, total, sha256(bytes))
     }
 
@@ -156,14 +181,42 @@ internal class RuntimeBootstrap(context: Context) {
         }
     }
 
+    private fun createSymlinks(root: File, links: List<PayloadFile>) {
+        val rootPath = root.toPath().toAbsolutePath().normalize()
+        links.forEach { entry ->
+            val linkPath = safeLexicalChild(rootPath, entry.path)
+            val target = Paths.get(requireNotNull(entry.linkTarget))
+            val resolvedTarget = linkPath.parent.resolve(target).normalize()
+            require(resolvedTarget.startsWith(rootPath) && resolvedTarget != rootPath) {
+                "Symlink target escapes runtime root: ${entry.path}"
+            }
+            Files.createSymbolicLink(linkPath, target)
+        }
+        links.forEach { entry ->
+            val linkPath = safeLexicalChild(rootPath, entry.path)
+            require(Files.isSymbolicLink(linkPath) && Files.exists(linkPath)) {
+                "Broken or invalid runtime symlink: ${entry.path}"
+            }
+        }
+    }
+
     private fun verifyInstalledFiles(root: File, manifest: Manifest) {
         manifest.files.forEach { entry ->
-            val file = safeChild(root, entry.path)
-            require(file.isFile && file.length() == entry.size) { "Installed file verification failed: ${entry.path}" }
-            require(file.inputStream().use { sha256(it) } == entry.sha256) {
-                "Installed digest verification failed: ${entry.path}"
+            if (entry.type == "symlink") {
+                val linkPath = safeLexicalChild(root.toPath().toAbsolutePath().normalize(), entry.path)
+                require(Files.isSymbolicLink(linkPath)) { "Installed symlink missing: ${entry.path}" }
+                require(Files.readSymbolicLink(linkPath) == Paths.get(requireNotNull(entry.linkTarget))) {
+                    "Installed symlink target mismatch: ${entry.path}"
+                }
+                require(Files.exists(linkPath)) { "Installed symlink is broken: ${entry.path}" }
+            } else {
+                val file = safeChild(root, entry.path)
+                require(file.isFile && file.length() == entry.size) { "Installed file verification failed: ${entry.path}" }
+                require(file.inputStream().use { sha256(it) } == entry.sha256) {
+                    "Installed digest verification failed: ${entry.path}"
+                }
+                if (entry.executable) require(file.canExecute()) { "Executable permission missing: ${entry.path}" }
             }
-            if (entry.executable) require(file.canExecute()) { "Executable permission missing: ${entry.path}" }
         }
     }
 
@@ -192,6 +245,24 @@ internal class RuntimeBootstrap(context: Context) {
         return child
     }
 
+    private fun safeLexicalChild(root: Path, relativePath: String): Path {
+        validateRelativePath(relativePath)
+        val child = root.resolve(relativePath).normalize()
+        require(child.startsWith(root) && child != root) { "Runtime path escapes installation root" }
+        return child
+    }
+
+    private fun validateLinkTarget(linkPath: String, target: String) {
+        require(target.isNotBlank() && target.length <= MAX_PATH_LENGTH) { "Invalid symlink target" }
+        require(!target.startsWith("/") && !target.startsWith("\\\\") && !target.contains('\\\\')) {
+            "Absolute or platform-specific symlink target rejected"
+        }
+        val root = Paths.get("/pcgame-runtime-root")
+        val link = root.resolve(linkPath).normalize()
+        val resolved = link.parent.resolve(target).normalize()
+        require(resolved.startsWith(root) && resolved != root) { "Symlink target escapes runtime root" }
+    }
+
     private fun validateRelativePath(path: String) {
         require(path.isNotBlank() && path.length <= MAX_PATH_LENGTH) { "Invalid runtime path" }
         require(!path.startsWith("/") && !path.startsWith("\\") && !path.contains('\\')) {
@@ -208,7 +279,7 @@ internal class RuntimeBootstrap(context: Context) {
 
     private fun deleteTree(file: File) {
         if (!file.exists()) return
-        if (file.isDirectory) file.listFiles()?.forEach(::deleteTree)
+        if (!Files.isSymbolicLink(file.toPath()) && file.isDirectory) file.listFiles()?.forEach(::deleteTree)
         if (!file.delete()) throw IllegalStateException("Cannot remove ${file.absolutePath}")
     }
 
