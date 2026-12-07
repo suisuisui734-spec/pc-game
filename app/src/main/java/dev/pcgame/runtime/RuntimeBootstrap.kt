@@ -16,7 +16,7 @@ import java.util.Locale
 
 /**
  * Installs immutable runtime assets into app-private storage.
- * Payload files are copied individually; no archive symlinks are extracted.
+ * Payload files are copied individually and validated relative symlinks are recreated.
  */
 internal class RuntimeBootstrap(context: Context) {
     private val appContext = context.applicationContext
@@ -143,10 +143,8 @@ internal class RuntimeBootstrap(context: Context) {
                 prefix = if (prefix.isEmpty()) segment else "$prefix/$segment"
                 require(prefix !in linkPaths) { "Payload entry is nested under a symlink: ${entry.path}" }
             }
-            if (entry.type == "symlink") {
-                require(files.none { it.path.startsWith(entry.path + "/") }) {
-                    "Symlink cannot be a parent of another payload entry: ${entry.path}"
-                }
+            require(files.none { it.path.startsWith(entry.path + "/") }) {
+                "Payload file or symlink cannot be a parent of another entry: ${entry.path}"
             }
         }
         require(total > 0L && files.any { it.type == "file" }) { "Runtime payload has no regular files" }
@@ -185,6 +183,8 @@ internal class RuntimeBootstrap(context: Context) {
         val rootPath = root.toPath().toAbsolutePath().normalize()
         links.forEach { entry ->
             val linkPath = safeLexicalChild(rootPath, entry.path)
+            val parent = linkPath.parent.toFile()
+            require(parent.mkdirs() || parent.isDirectory) { "Cannot create symlink parent: ${entry.path}" }
             val target = Paths.get(requireNotNull(entry.linkTarget))
             val resolvedTarget = linkPath.parent.resolve(target).normalize()
             require(resolvedTarget.startsWith(rootPath) && resolvedTarget != rootPath) {
