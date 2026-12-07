@@ -33,7 +33,14 @@ internal class RuntimeBootstrap(context: Context) {
         data class Failed(val reason: String) : Result
     }
 
-    private data class PayloadFile(\n        val path: String, val type: String, val size: Long, val sha256: String,\n        val executable: Boolean, val linkTarget: String?\n    )
+    private data class PayloadFile(
+        val path: String,
+        val type: String,
+        val size: Long,
+        val sha256: String,
+        val executable: Boolean,
+        val linkTarget: String?
+    )
     private data class Manifest(
         val version: String,
         val profileId: String,
@@ -77,9 +84,10 @@ internal class RuntimeBootstrap(context: Context) {
                 if (!stagingDir.mkdirs()) return Result.Failed("Cannot create staging directory")
 
                 try {
-                    manifest.files.forEach { copyAndVerify(it) }
-                    writeMarker(manifest)
+                    manifest.files.filter { it.type == "file" }.forEach { copyAndVerify(it) }
+                    createSymlinks(stagingDir, manifest.files.filter { it.type == "symlink" })
                     verifyInstalledFiles(stagingDir, manifest)
+                    writeMarker(manifest)
 
                     deleteTree(backupDir)
                     if (activeDir.exists() && !activeDir.renameTo(backupDir)) {
@@ -278,7 +286,7 @@ internal class RuntimeBootstrap(context: Context) {
         runCatching { assetManager.open(path).close(); true }.getOrDefault(false)
 
     private fun deleteTree(file: File) {
-        if (!file.exists()) return
+        if (!Files.exists(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) return
         if (!Files.isSymbolicLink(file.toPath()) && file.isDirectory) file.listFiles()?.forEach(::deleteTree)
         if (!file.delete()) throw IllegalStateException("Cannot remove ${file.absolutePath}")
     }
