@@ -41,6 +41,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
+import dev.pcgame.runtime.RuntimeBootstrap
+import kotlinx.coroutines.launch
 
 private val PcBackground = Color(0xFF080E1A)
 private val PcSurface = Color(0xFF111C2D)
@@ -56,11 +59,20 @@ private enum class PcTab(val label: String, val glyph: String) {
 }
 
 class MainActivity : ComponentActivity() {
+    private var runtimeStatus by mutableStateOf("Memeriksa runtime internal…")
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val nativeInfo = runCatching { NativeBridge.buildInfo() }.getOrDefault("Native core status unavailable")
         val hostAbi = runCatching { NativeBridge.hostAbi() }.getOrDefault("unknown")
         val vulkanAvailable = runCatching { NativeBridge.hasVulkanLoader() }.getOrDefault(false)
+        lifecycleScope.launch {
+            runtimeStatus = when (val result = RuntimeBootstrap(this@MainActivity).ensureInstalled()) {
+                is RuntimeBootstrap.Result.Ready -> "Runtime siap: ${result.version}"
+                RuntimeBootstrap.Result.PayloadMissing -> "Payload Proton belum tersedia"
+                is RuntimeBootstrap.Result.Failed -> "Runtime gagal disiapkan: ${result.reason}"
+            }
+        }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = PcCyan,
@@ -72,14 +84,14 @@ class MainActivity : ComponentActivity() {
                 onSurface = Color(0xFFF2F6FC),
                 onSurfaceVariant = PcMuted
             )) {
-                PcGameApp(nativeInfo, hostAbi, vulkanAvailable)
+                PcGameApp(nativeInfo, hostAbi, vulkanAvailable, runtimeStatus)
             }
         }
     }
 }
 
 @Composable
-private fun PcGameApp(nativeInfo: String, hostAbi: String, vulkanAvailable: Boolean) {
+private fun PcGameApp(nativeInfo: String, hostAbi: String, vulkanAvailable: Boolean, runtimeStatus: String) {
     var selectedTab by remember { mutableStateOf(PcTab.Library) }
     Scaffold(
         containerColor = PcBackground,
@@ -101,7 +113,7 @@ private fun PcGameApp(nativeInfo: String, hostAbi: String, vulkanAvailable: Bool
         ) {
             AppHeader()
             when (selectedTab) {
-                PcTab.Library -> LibraryScreen(hostAbi, vulkanAvailable)
+                PcTab.Library -> LibraryScreen(hostAbi, vulkanAvailable, runtimeStatus)
                 PcTab.Containers -> ContainersScreen()
                 PcTab.Settings -> SettingsScreen(nativeInfo)
             }
@@ -145,7 +157,7 @@ private fun PageTitle(title: String, subtitle: String) {
 }
 
 @Composable
-private fun LibraryScreen(hostAbi: String, vulkanAvailable: Boolean) {
+private fun LibraryScreen(hostAbi: String, vulkanAvailable: Boolean, runtimeStatus: String) {
     var search by remember { mutableStateOf("") }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -176,7 +188,7 @@ private fun LibraryScreen(hostAbi: String, vulkanAvailable: Boolean) {
                     Divider(color = PcSurfaceVariant)
                     StatusLine("Vulkan loader", if (vulkanAvailable) "Terdeteksi" else "Belum terverifikasi", vulkanAvailable)
                     StatusLine("Box64 + Proton", "Belum terintegrasi", false)
-                    StatusLine("Proton runtime", "Payload belum tersedia", false)
+                    StatusLine("Proton runtime", runtimeStatus, runtimeStatus.startsWith("Runtime siap:"))
                 }
             }
         }
