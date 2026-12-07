@@ -37,6 +37,8 @@ The APK packages the Box64 executable in the ARM64 native-library directory unde
 
 ## Continuous integration
 
+Build workflow uses the runner-provided Android command-line tools and installs only the SDK packages required for this ARM64 target.
+
 Every push to `main` and every pull request runs native core tests and an Android ARM64 debug APK build. The Android job verifies that the packaged Box64 executable is an ELF64 AArch64 binary and that it is present in the APK. Download the `pc-game-debug-apk` artifact from the successful workflow run.
 
 ## Native tests
