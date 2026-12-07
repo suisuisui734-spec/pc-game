@@ -16,7 +16,7 @@ case "$WORK_DIR" in
     ;;
 esac
 
-mkdir -p "$WORK_DIR" "$ROOT_DIR/app/src/main/assets/runtime/arm64-v8a"
+mkdir -p "$WORK_DIR" "$ROOT_DIR/app/src/main/assets/runtime/payload/arm64-v8a"
 cd "$WORK_DIR"
 
 if [[ ! -d "$NDK_DIR" ]]; then
@@ -68,7 +68,7 @@ if [[ -z "$BOX64_BIN" ]]; then
   exit 1
 fi
 
-DEST="$ROOT_DIR/app/src/main/assets/runtime/arm64-v8a/box64"
+DEST="$ROOT_DIR/app/src/main/assets/runtime/payload/arm64-v8a/box64"
 install -m 0755 "$BOX64_BIN" "$DEST"
 file "$DEST"
-sha256sum "$DEST" > "$ROOT_DIR/app/src/main/assets/runtime/arm64-v8a/box64.sha256"
+sha256sum "$DEST" > "$ROOT_DIR/app/src/main/assets/runtime/payload/arm64-v8a/box64.sha256"
