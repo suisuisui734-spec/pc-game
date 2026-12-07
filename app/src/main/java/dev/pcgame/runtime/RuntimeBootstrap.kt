@@ -165,6 +165,18 @@ internal class RuntimeBootstrap(context: Context) {
             }
         }
         require(total > 0L && files.any { it.type == "file" }) { "Runtime payload has no regular files" }
+        require(files.any { it.path == "arm64-v8a/box64" && it.type == "file" }) {
+            "Box64 executable is missing from the runtime payload"
+        }
+        require(files.any { it.path == "proton/proton" && it.type == "file" }) {
+            "Proton launcher is missing from the runtime payload"
+        }
+        require(files.any { it.path.startsWith("rootfs/") && it.path.substringAfterLast('/') == "ld-linux-x86-64.so.2" }) {
+            "x86-64 glibc dynamic loader is missing from the runtime payload"
+        }
+        require(files.any { it.path.startsWith("rootfs/") && it.path.substringAfterLast('/') == "libc.so.6" }) {
+            "x86-64 glibc libc is missing from the runtime payload"
+        }
         return Manifest(version, profileId, components, files, total, sha256(bytes))
     }
 
