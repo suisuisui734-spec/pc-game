@@ -35,6 +35,10 @@ gradle --no-daemon assembleDebug
 
 The APK packages the Box64 executable in the ARM64 native-library directory under the filename `libbox64.so`. It is an executable, not a JNI shared library; do not pass it to `System.loadLibrary`. Runtime process launch and Wine integration remain separate validated milestones.
 
+## Continuous integration
+
+Every push to `main` and every pull request runs native core tests and an Android ARM64 debug APK build. The Android job verifies that the packaged Box64 executable is an ELF64 AArch64 binary and that it is present in the APK. Download the `pc-game-debug-apk` artifact from the successful workflow run.
+
 ## Native tests
 
 ```bash
