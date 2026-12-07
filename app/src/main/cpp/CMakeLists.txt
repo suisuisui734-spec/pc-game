@@ -27,7 +27,11 @@ if(ANDROID)
     set(BOX64_GIT_REPOSITORY "https://github.com/suisuisui734-spec/nex64.git")
     set(BOX64_GIT_COMMIT "2efc5e2daf62a74f8c26eaefc46fc03f4e65b5d9")
     set(BOX64_BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/box64-build")
-    set(BOX64_PACKAGE_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-box64/arm64-v8a")
+    if(DEFINED PCGAME_BOX64_PACKAGE_DIR AND NOT PCGAME_BOX64_PACKAGE_DIR STREQUAL "")
+        set(BOX64_PACKAGE_DIR "${PCGAME_BOX64_PACKAGE_DIR}")
+    else()
+        set(BOX64_PACKAGE_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated-box64/arm64-v8a")
+    endif()
     set(BOX64_PACKAGE_FILE "${BOX64_PACKAGE_DIR}/libbox64.so")
 
     set(BOX64_CMAKE_ARGS
