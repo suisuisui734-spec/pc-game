@@ -1,40 +1,48 @@
 {
-  "schemaVersion": 1,
-  "profileId": "minimal-x86_64",
-  "displayName": "PC Game Minimal x86-64 Runtime",
+  "schemaVersion": 2,
+  "profileId": "proton-box64-x86_64",
+  "displayName": "PC Game Proton x86-64",
   "targetAndroidAbi": "arm64-v8a",
   "targetWindowsArchitecture": "x86_64",
-  "apkPayload": [],
+  "compatibilityLayer": {
+    "id": "proton",
+    "architecture": "linux-x86_64",
+    "delivery": "bundled-apk-asset",
+    "required": true,
+    "includesWine": true,
+    "includesGraphicsComponents": true
+  },
   "requiredComponents": [
     {
       "id": "box64",
-      "architecture": "arm64-v8a",
-      "role": "x86_64-instruction-translation",
-      "delivery": "separate-tzst",
+      "architecture": "android-arm64-v8a",
+      "role": "x86_64-linux-userland-translation",
+      "delivery": "bundled-apk-asset",
       "required": true
     },
     {
-      "id": "wine-x86_64",
-      "architecture": "x86_64",
-      "role": "windows-api-compatibility",
-      "delivery": "separate-tzst",
-      "required": true
-    },
-    {
-      "id": "glibc-rootfs-x86_64",
-      "architecture": "x86_64",
-      "role": "wine-and-box64-userspace-dependencies",
-      "delivery": "separate-tzst",
+      "id": "proton-redist",
+      "architecture": "linux-x86_64",
+      "role": "windows-compatibility-and-game-graphics",
+      "delivery": "bundled-apk-asset",
       "required": true,
-      "mustMatchRuntimeBuild": true
+      "mustMatchBox64Rootfs": true
+    },
+    {
+      "id": "glibc-rootfs",
+      "architecture": "linux-x86_64",
+      "role": "proton-dynamic-loader-and-shared-libraries",
+      "delivery": "bundled-apk-asset",
+      "required": true,
+      "mustMatchProtonBuild": true
     }
   ],
   "platformComponents": [
     {
       "id": "android-system-vulkan",
-      "role": "gpu-driver-and-vulkan-loader",
+      "role": "gpu-driver-and-loader",
       "delivery": "android-system",
-      "required": "when-graphics-backend-needs-vulkan"
+      "required": "when-dxvk-or-vkd3d-is-enabled"
     },
     {
       "id": "android-audio-input",
@@ -43,42 +51,21 @@
       "required": true
     }
   ],
-  "optionalComponents": [
-    {
-      "id": "dxvk",
-      "role": "d3d9-d3d11-to-vulkan",
-      "delivery": "separate-tzst",
-      "installByDefault": false
-    },
-    {
-      "id": "vkd3d-proton",
-      "role": "d3d12-to-vulkan",
-      "delivery": "separate-tzst",
-      "installByDefault": false
-    },
-    {
-      "id": "d8vk",
-      "role": "d3d8-to-vulkan",
-      "delivery": "separate-tzst",
-      "installByDefault": false
-    }
-  ],
   "excludedFromInitialProfile": [
-    "proton-as-second-default-runtime",
+    "standalone-wine-runtime",
     "box86",
     "arm64ec",
     "fex",
     "turnip-on-mali",
+    "32-bit-windows-games-until-wow64-validation",
     "bundled-game-files",
-    "precreated-wine-prefixes"
+    "precreated-game-prefixes"
   ],
   "payloadIntegrity": {
-    "downloadProtocol": "https",
-    "temporarySuffix": ".part",
     "digest": "sha256",
     "verifyBeforeExtraction": true,
     "safeExtractionRequired": true,
     "atomicActivationRequired": true
   },
-  "status": "design-only-no-payload-urls-or-digests"
+  "status": "design-only-no-proton-payload-or-digests"
 }
