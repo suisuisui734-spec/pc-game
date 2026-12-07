@@ -52,7 +52,6 @@ private val PcMuted = Color(0xFF9BAAC0)
 private enum class PcTab(val label: String, val glyph: String) {
     Library("Library", "▦"),
     Containers("Containers", "▣"),
-    Runtime("Runtime", "◈"),
     Settings("Settings", "⚙")
 }
 
@@ -104,7 +103,6 @@ private fun PcGameApp(nativeInfo: String, hostAbi: String, vulkanAvailable: Bool
             when (selectedTab) {
                 PcTab.Library -> LibraryScreen(hostAbi, vulkanAvailable)
                 PcTab.Containers -> ContainersScreen()
-                PcTab.Runtime -> RuntimeScreen()
                 PcTab.Settings -> SettingsScreen(nativeInfo)
             }
         }
@@ -177,8 +175,8 @@ private fun LibraryScreen(hostAbi: String, vulkanAvailable: Boolean) {
                     Text("Android host architecture", color = PcMuted, fontSize = 12.sp)
                     Divider(color = PcSurfaceVariant)
                     StatusLine("Vulkan loader", if (vulkanAvailable) "Terdeteksi" else "Belum terverifikasi", vulkanAvailable)
-                    StatusLine("Game runtime", "Belum dipasang", false)
-                    StatusLine("Box64 launcher", "Belum terintegrasi", false)
+                    StatusLine("Bundled runtime", "Payload belum tersedia", false)
+                    StatusLine("Windows launcher", "Menunggu integrasi runtime", false)
                 }
             }
         }
@@ -212,32 +210,6 @@ private fun ContainersScreen() {
 }
 
 @Composable
-private fun RuntimeScreen() {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item { PageTitle("Runtime Manager", "Paket runtime dipisahkan dari APK.") }
-        item {
-            RuntimeCard("Box64 ARM64", "Translator x86-64 → ARM64", "Diperlukan", true)
-        }
-        item {
-            RuntimeCard("Wine x86-64", "Windows API compatibility layer", "Diperlukan", true)
-        }
-        item {
-            RuntimeCard("glibc minimal rootfs", "Library Linux yang cocok dengan Box64 dan Wine", "Diperlukan", true)
-        }
-        item {
-            RuntimeCard("DXVK / VKD3D", "Penerjemah Direct3D opsional; tidak diunduh otomatis", "Opsional", false)
-        }
-        item {
-            EmptyState("↓", "Installer belum tersedia", "Paket .tzst belum memiliki URL, checksum, atau binary tervalidasi. Tidak ada komponen yang diklaim sudah terpasang.")
-        }
-    }
-}
-
-@Composable
 private fun SettingsScreen(nativeInfo: String) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -258,25 +230,7 @@ private fun SettingsScreen(nativeInfo: String) {
             InfoCard("Native core", nativeInfo)
         }
         item {
-            InfoCard("Build profile", "Minimal x86-64 • Runtime eksternal • .tzst dengan verifikasi SHA-256")
-        }
-    }
-}
-
-@Composable
-private fun RuntimeCard(title: String, description: String, tag: String, required: Boolean) {
-    Card(colors = CardDefaults.cardColors(containerColor = PcSurface)) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(modifier = Modifier.size(38.dp), shape = RoundedCornerShape(11.dp), color = PcSurfaceVariant) {
-                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text(if (required) "◆" else "◇", color = if (required) PcCyan else PcMuted, fontSize = 17.sp)
-                }
-            }
-            Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
-                Text(title, fontWeight = FontWeight.SemiBold)
-                Text(description, color = PcMuted, fontSize = 12.sp)
-            }
-            Text(tag, color = if (required) PcLime else PcMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            InfoCard("Runtime architecture", "Target: Box64 ARM64 + Wine x86-64 + glibc rootfs dibundel internal APK. Payload belum tersedia pada build ini.")
         }
     }
 }
