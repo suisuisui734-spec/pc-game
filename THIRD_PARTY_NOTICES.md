@@ -1,12 +1,13 @@
 # Third-party notices
 
-## Box64 (Nex64 source repository)
+This branch currently contains a clean-room application foundation and does not bundle third-party runtime binaries.
 
-- Project: Box64, Linux userspace x86-64 emulator
-- Source: https://github.com/suisuisui734-spec/nex64
-- Pinned revision: `2efc5e2daf62a74f8c26eaefc46fc03f4e65b5d9`
-- Upstream project: https://github.com/ptitSeb/box64
-- License: MIT
-- Copyright: Copyright (c) 2020 ptitSeb
+Planned integrations must preserve upstream notices and obligations:
+- Box64: retain exact upstream revision and license notices.
+- Wine: retain Wine and component notices.
+- Proton: retain Valve/Proton and bundled component notices where applicable.
+- DXVK: retain zlib license and notices.
+- VKD3D-Proton: retain LGPL-2.1 and corresponding source/relinking obligations.
+- GameNative application source: GPL-3.0. Adapted source must comply with GPL-3.0 and include required notices/source availability.
 
-The MIT license text is retained in the Nex64 source repository at its `LICENSE` file. The project must preserve this notice in redistributions that include Box64 source or binaries.
+No proprietary GameNative binary, library, asset, or service component is copied into this branch.

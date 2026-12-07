@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:extractNativeLibs="true" android:allowBackup="false" android:label="PC Game" android:theme="@android:style/Theme.Material.NoActionBar">
+    <uses-feature android:name="android.hardware.vulkan.version" android:required="false" android:version="0x00400000" />
+    <application android:allowBackup="false" android:label="PC Game" android:supportsRtl="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
