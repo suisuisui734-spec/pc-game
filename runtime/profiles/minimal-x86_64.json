@@ -1,6 +1,12 @@
 {
   "schemaVersion": 2,
   "profileId": "proton-box64-x86_64",
+  "proton": {
+    "upstream": "ValveSoftware/Proton",
+    "tag": "proton-11.0-3",
+    "commit": "e78e12322b45bb31e95420a98d41e9aa13c2c07f",
+    "target": "x86_64-redist"
+  },
   "displayName": "PC Game Proton x86-64",
   "targetAndroidAbi": "arm64-v8a",
   "targetWindowsArchitecture": "x86_64",
