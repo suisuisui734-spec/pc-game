@@ -1,6 +1,7 @@
 #include "x86_interpreter.h"
 
 #include <limits>
+#include <type_traits>
 
 namespace pcgame::cpu {
 namespace {
