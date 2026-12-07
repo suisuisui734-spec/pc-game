@@ -1,52 +1,64 @@
 package dev.pcgame
 
-import android.app.Activity
 import android.os.Bundle
-import android.graphics.Typeface
-import android.view.Gravity
-import android.widget.LinearLayout
-import android.widget.TextView
-import java.io.File
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
-class MainActivity : Activity() {
-    private external fun nativeEngineStatus(): String
-
-    companion object {
-        init {
-            System.loadLibrary("pcgame_core")
-        }
-    }
-
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    DashboardScreen(
+                        NativeBridge.buildInfo(),
+                        NativeBridge.hostAbi(),
+                        NativeBridge.hasVulkanLoader()
+                    )
+                }
+            }
+        }
+    }
+}
 
-        val box64Binary = File(applicationInfo.nativeLibraryDir, "libbox64.so")
-        val box64Status = when {
-            !box64Binary.exists() -> "Box64 package: missing"
-            !box64Binary.canExecute() -> "Box64 package: present, execute permission unavailable"
-            else -> "Box64 package: present (ARM64 executable)"
+@Composable
+private fun DashboardScreen(nativeStatus: String, hostAbi: String, vulkanLoader: Boolean) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("PC Game", style = MaterialTheme.typography.headlineLarge)
+        Text("MediaTek / ARM64 compatibility platform")
+        Card {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Native core", style = MaterialTheme.typography.titleMedium)
+                Text(nativeStatus)
+                Text("Host ABI: " + hostAbi)
+                Text("Vulkan loader: " + if (vulkanLoader) "terdeteksi" else "tidak terdeteksi")
+            }
         }
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(28, 32, 28, 32)
+        Card {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Runtime", style = MaterialTheme.typography.titleMedium)
+                Text("Wine/Proton belum dipasang; runtime dikelola sebagai payload terpisah.")
+            }
         }
-        val title = TextView(this).apply {
-            text = "PC Game"
-            textSize = 30f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
+        Card {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("CPU translation", style = MaterialTheme.typography.titleMedium)
+                Text("Box64 ARM64 adalah jalur utama; launcher belum terintegrasi.")
+            }
         }
-        val status = TextView(this).apply {
-            text = "${nativeEngineStatus()}\n$box64Status"
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setPadding(0, 20, 0, 0)
-        }
-
-        root.addView(title)
-        root.addView(status)
-        setContentView(root)
     }
 }
