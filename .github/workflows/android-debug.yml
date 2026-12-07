@@ -27,6 +27,8 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
           echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+      - name: Test runtime manifest generator
+        run: python3 -m unittest discover -s tests -v
       - name: Build bundled Box64 ARM64 runtime
         env:
           CMAKE_BIN: /usr/local/lib/android/sdk/cmake/3.22.1/bin/cmake
