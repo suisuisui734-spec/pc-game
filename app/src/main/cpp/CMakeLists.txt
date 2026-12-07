@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(pcgame_core LANGUAGES CXX)
+add_library(pcgame_core SHARED jni_bridge.cpp cpu/x86_interpreter.cpp)
+target_include_directories(pcgame_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(pcgame_core PRIVATE cxx_std_20)
+target_compile_options(pcgame_core PRIVATE -Wall -Wextra -Werror -fvisibility=hidden)
