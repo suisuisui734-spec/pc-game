@@ -1,0 +1,79 @@
+name: Build pinned Proton redist
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proton-redist:
+    # Requires a user-managed Linux x86-64 runner with Docker/Podman and ample disk.
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 1440
+    env:
+      PROTON_COMMIT: e78e12322b45bb31e95420a98d41e9aa13c2c07f
+      PROTON_BUILD_NAME: pc-game-proton11
+    steps:
+      - name: Preflight host
+        shell: bash
+        run: |
+          set -euo pipefail
+          uname -a
+          df -h
+          git --version
+          docker --version || podman --version
+          if command -v docker >/dev/null 2>&1; then
+            docker info
+          else
+            podman info
+          fi
+
+      - name: Fetch pinned Proton source and submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/ValveSoftware/Proton.git proton-src
+          git -C proton-src checkout --detach "$PROTON_COMMIT"
+          git -C proton-src submodule sync --recursive
+          git -C proton-src submodule update --init --recursive
+          test "$(git -C proton-src rev-parse HEAD)" = "$PROTON_COMMIT"
+          git -C proton-src submodule status --recursive | tee proton-submodules.txt
+          if grep -Eq '^[-+U]' proton-submodules.txt; then
+            echo "A submodule is not at its pinned gitlink commit" >&2
+            exit 1
+          fi
+
+      - name: Build upstream x86-64 redistributable
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proton-build
+          cd proton-build
+          ../proton-src/configure.sh --build-name="$PROTON_BUILD_NAME" --target-arch=x86_64
+          make redist
+
+      - name: Verify redist output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d proton-build/build
+          REDIST_DIR="$(find proton-build/build -mindepth 1 -maxdepth 1 -type d ! -name '*-deploy' -print -quit)"
+          test -n "$REDIST_DIR"
+          test -f "$REDIST_DIR/proton"
+          test -f "$REDIST_DIR/version"
+          printf 'Redistributable: %s\n' "$REDIST_DIR"
+          du -sh "$REDIST_DIR"
+          find "$REDIST_DIR" -maxdepth 2 -type f | head -100
+          echo "$REDIST_DIR" > proton-redist-path.txt
+
+      - name: Upload Proton build artifact for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-game-proton-11-x86_64-redist
+          path: |
+            proton-build/build/
+            proton-submodules.txt
+            proton-redist-path.txt
+          if-no-files-found: error
+          retention-days: 7
