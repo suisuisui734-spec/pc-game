@@ -1,29 +1,32 @@
-# Bundled runtime target
+# Bundled Proton runtime target
 
-PC Game's intended distribution is a self-contained APK for ARM64 Android. The runtime manager is internal and has no user-facing Runtime tab.
+PC Game targets one internal compatibility stack: Proton x86-64 + Box64 ARM64. There is no Runtime tab and no standalone Wine selector.
 
 ## Required payload
 
-| Component | Runtime architecture | Packaging target |
+| Component | Architecture | Purpose |
 |---|---|---|
-| Box64 | Android ARM64 (arm64-v8a) | APK assets, extracted to app-private native storage |
-| Wine | Linux x86-64 | APK assets, extracted to app-private runtime storage |
-| glibc rootfs | Linux x86-64 | APK assets, extracted to app-private runtime storage |
+| Box64 | Android arm64-v8a | Translate x86-64 Linux userspace execution to ARM64 |
+| Proton redistributable | Linux x86-64 | Windows compatibility, Proton Wine build and bundled components |
+| glibc userspace/rootfs | Linux x86-64 | Dynamic loader and libraries required by the pinned Proton build |
+| Runtime manifest | Architecture-neutral | Versions, file inventory, SHA-256 digests, licenses |
 
-The runtime must be a mutually compatible, pinned set. The application must verify a signed/versioned manifest and SHA-256 digests before activation. Extraction must reject path traversal, unsafe links, and device nodes, use staging directories, and activate atomically. Runtime initialization and extraction must run off the UI thread.
+Proton's bundled graphics components, including DXVK and VKD3D-Proton where present, must remain version-matched to that Proton build. Do not overlay unrelated standalone copies.
 
-## Current repository status
+## Packaging and bootstrap requirements
 
-The APK does **not** yet contain Box64, Wine, or the x86-64 rootfs binaries. The current repository has no validated payload, pinned compatible runtime release, or payload checksums. The application therefore must not report the runtime as installed or attempt to launch Windows programs.
+The final APK target bundles the runtime archive in assets. On first launch, an internal bootstrap verifies the manifest and digests, safely extracts into app-private staging storage, verifies extracted files, and atomically activates the runtime. Reject path traversal, unsafe links, and device nodes. Extraction runs off the UI thread and uses a single-flight lock. Failed extraction must leave the previous valid runtime intact.
 
-The next integration milestone is to pin compatible upstream revisions, build/package their licensed binaries for the target, add their actual assets to the APK build, implement verified extraction/bootstrap, and test on ARM64 Android hardware. APK size and Play distribution limits must be evaluated after measuring the real payload.
+The installed runtime consumes additional private storage. APK compressed size and installed size must both be measured; a complete Proton distribution may make the APK substantially larger than the current UI-only APK.
 
-## Initial exclusions
+## Current status (not yet integrated)
 
-- Box86, ARM64EC, and FEX.
-- Turnip for Mali devices; use the Android vendor graphics driver.
-- Game files and pre-created Wine prefixes.
-- DXVK, VKD3D-Proton, and D8VK are optional later additions, not part of the minimal runtime.
-- No proprietary binaries or protected components may be copied without redistribution rights.
+No Proton redistributable, matching glibc rootfs, signed/versioned manifest, or runtime bootstrap is present. Box64 has a reproducible build script, but the prior successful CI run did not execute that step because the workflow update landed after the run. The current APK therefore does not contain a verified Box64 payload either. Do not mark runtime ready or launch games until all components pass integration tests.
 
-Preserve all upstream license and copyright notices. Runtime components remain separate from user game data and Wine prefixes.
+## Compatibility scope
+
+Initial target is x86-64 Windows games. 32-bit Windows games require a separately validated WoW64/32-bit dependency path and are not implied by this profile. Android system Vulkan and the Mali vendor driver are used; Turnip is not bundled or assumed.
+
+## Licensing
+
+Proton and each bundled subcomponent have individual license and redistribution obligations. Preserve upstream notices, source references, and required corresponding-source availability. See THIRD_PARTY_NOTICES.md.
