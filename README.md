@@ -2,23 +2,24 @@
 
 Android PC-game compatibility project for ARM64 MediaTek devices.
 
-## New modular layout
+## Project layout
 - app/: Android application (Kotlin + Jetpack Compose)
 - core/native/: JNI boundary and host capability probes (C++20)
-- core/box64/: pinned Box64 integration boundary
-- runtime/: external Wine/Proton runtime management
-- container/: per-game prefix and launch configuration
+- core/box64/: Box64 integration boundary
+- runtime/: bundled Proton/Box64 runtime profile and bootstrap contract
+- container/: per-game Proton prefix and launch configuration
 - graphics/: Android Vulkan capability and backend boundary
 - docs/: architecture and licensing
 
-## Status
-This branch creates the new application foundation. It does not yet include a working Windows compatibility stack. Box64 execution, Wine/Proton payloads, DXVK/VKD3D, game launching, and Vulkan presentation still require implementation and device validation.
+## Target execution stack
+Box64 on Android ARM64 -> Proton x86-64 (including its Wine and bundled graphics components) -> Android system Vulkan/vendor driver. The x86-64 glibc userspace must match the Proton build. No standalone Wine selector, ARM64EC, FEX, or Turnip-on-Mali path is planned.
 
-CPU translation target: Box64 on ARM64. GPU target: Android system Vulkan driver, including Mali. Turnip is not bundled or assumed for Mali.
+## Current status
+This is still an application foundation, not a working Windows-game emulator. Proton payload, matching glibc rootfs, verified runtime bootstrap, prefix management, process launcher, and real Mali Vulkan rendering are not yet integrated or device-tested. The latest successful prior CI run produced an APK but did not run the Box64 build step because the workflow change landed afterward.
 
 ## Build
 Use JDK 17, Android SDK 35, Android NDK, and CMake 3.22.1. Run :app:assembleDebug from Android Studio or Gradle.
 
-Large runtime payloads are kept outside the APK. Runtime installation must verify SHA-256 and reject unsafe archive paths.
+The final APK is intended to bundle a versioned Proton/Box64 payload. Its size must be measured before accepting the bundled distribution.
 
-See LICENSE and THIRD_PARTY_NOTICES.md. GameNative source is GPL-3.0; any adapted code must comply with that license. No proprietary GameNative binaries or assets are copied.
+See LICENSE and THIRD_PARTY_NOTICES.md. Preserve all upstream component licenses and redistribution obligations.
