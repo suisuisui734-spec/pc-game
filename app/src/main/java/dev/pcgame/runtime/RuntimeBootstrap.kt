@@ -40,10 +40,12 @@ internal class RuntimeBootstrap(context: Context) {
     )
 
     suspend fun ensureInstalled(): Result = withContext(Dispatchers.IO) {
-        try {
-            installLocked()
-        } catch (error: Exception) {
-            Result.Failed(error.message ?: error.javaClass.simpleName)
+        synchronized(processLock) {
+            try {
+                installLocked()
+            } catch (error: Exception) {
+                Result.Failed(error.message ?: error.javaClass.simpleName)
+            }
         }
     }
 
@@ -55,6 +57,11 @@ internal class RuntimeBootstrap(context: Context) {
 
         RandomAccessFile(lockFile, "rw").use { lockHandle ->
             lockHandle.channel.lock().use {
+                // Recover a process interruption between moving active -> previous
+                // and promoting staging -> active.
+                if (!activeDir.exists() && backupDir.exists() && !backupDir.renameTo(activeDir)) {
+                    throw IllegalStateException("Cannot recover previous runtime")
+                }
                 val manifestBytes = assetManager.open("runtime/manifest.json").use { it.readBytes() }
                 val manifest = parseManifest(manifestBytes)
                 if (isInstalled(manifest)) return Result.Ready(manifest.version, manifest.totalBytes)
@@ -222,6 +229,7 @@ internal class RuntimeBootstrap(context: Context) {
     private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
 
     private companion object {
+        val processLock = Any()
         const val MAX_MANIFEST_BYTES = 4 * 1024 * 1024
         const val MAX_FILE_COUNT = 100_000
         const val MAX_PATH_LENGTH = 1024
