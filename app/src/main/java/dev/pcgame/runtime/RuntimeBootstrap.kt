@@ -66,7 +66,7 @@ internal class RuntimeBootstrap(context: Context) {
             return Result.Failed("Cannot create private runtime directory")
         }
 
-        RandomAccessFile(lockFile, "rw").use { lockHandle ->
+        return RandomAccessFile(lockFile, "rw").use { lockHandle ->
             lockHandle.channel.lock().use {
                 // Recover a process interruption between moving active -> previous
                 // and promoting staging -> active.
@@ -283,7 +283,7 @@ internal class RuntimeBootstrap(context: Context) {
 
     private fun validateLinkTarget(linkPath: String, target: String) {
         require(target.isNotBlank() && target.length <= MAX_PATH_LENGTH) { "Invalid symlink target" }
-        require(!target.startsWith("/") && !target.startsWith("\\\\") && !target.contains('\\\\')) {
+        require(!target.startsWith("/") && !target.contains('\\')) {
             "Absolute or platform-specific symlink target rejected"
         }
         val root = Paths.get("/pcgame-runtime-root")
