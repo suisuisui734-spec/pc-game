@@ -1,13 +1,13 @@
 # Third-party notices
 
-This branch currently contains a clean-room application foundation and does not bundle third-party runtime binaries.
+The current APK does not contain third-party runtime binaries.
 
-Planned integrations must preserve upstream notices and obligations:
-- Box64: retain exact upstream revision and license notices.
-- Wine: retain Wine and component notices.
-- Proton: retain Valve/Proton and bundled component notices where applicable.
-- DXVK: retain zlib license and notices.
-- VKD3D-Proton: retain LGPL-2.1 and corresponding source/relinking obligations.
-- GameNative application source: GPL-3.0. Adapted source must comply with GPL-3.0 and include required notices/source availability.
+Planned integrations and obligations:
+- Box64: preserve upstream license and exact source revision.
+- Valve Proton: preserve Proton license and notices for every bundled subcomponent.
+- Proton's Wine, DXVK, and VKD3D-Proton subcomponents: preserve their individual licenses and required corresponding-source/relinking obligations.
+- Android NDK and Android platform components: comply with their respective licenses.
 
-No proprietary GameNative binary, library, asset, or service component is copied into this branch.
+Do not copy Steam proprietary files, proprietary services, or protected binaries. Do not combine binaries from unrelated Proton/Wine/DXVK/VKD3D builds. Publish source references and satisfy all applicable redistribution terms before shipping the bundled payload.
+
+No GameNative binary or proprietary asset is copied into this project.
