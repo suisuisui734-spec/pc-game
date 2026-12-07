@@ -2,6 +2,10 @@
 
 PC Game targets one internal compatibility stack: Proton x86-64 + Box64 ARM64. There is no Runtime tab and no standalone Wine selector.
 
+## Pinned Proton baseline
+
+The initial upstream baseline is ValveSoftware/Proton tag `proton-11.0-3`, commit `e78e12322b45bb31e95420a98d41e9aa13c2c07f`. Build the x86-64 redistributable from this exact source revision and its recursively pinned submodules. The official build flow uses the Proton SDK container and `make redist`; it is not a simple standalone Wine download. Do not substitute the ARM64/FEX build for the x86-64 Box64 path. See [the upstream build instructions](https://github.com/ValveSoftware/Proton).
+
 ## Required payload
 
 | Component | Architecture | Purpose |
