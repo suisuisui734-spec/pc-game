@@ -36,6 +36,7 @@ def is_inside(path: Path, root: Path) -> bool:
 
 
 def resolve_virtual_root(root: Path, relative: str) -> Path:
+    namespace = relative.split("/", 1)[0]
     pending = relative.split("/")
     resolved: list[str] = []
     visited: set[str] = set()
@@ -46,8 +47,8 @@ def resolve_virtual_root(root: Path, relative: str) -> Path:
         if part in ("", "."):
             continue
         if part == "..":
-            if not resolved:
-                raise ValueError("Symlink target escapes runtime root")
+            if not resolved or "/".join(resolved) == namespace:
+                raise ValueError("Symlink target escapes component root")
             resolved.pop()
             continue
 
@@ -62,13 +63,15 @@ def resolve_virtual_root(root: Path, relative: str) -> Path:
             visited.add(candidate_relative)
             raw_target = os.readlink(candidate)
             if raw_target.startswith("/"):
-                target_relative = posixpath.normpath(raw_target.lstrip("/"))
+                target_relative = posixpath.normpath(
+                    posixpath.join(namespace, raw_target.lstrip("/"))
+                )
             else:
                 target_relative = posixpath.normpath(
                     posixpath.join(posixpath.dirname(candidate_relative), raw_target)
                 )
-            if target_relative in ("", ".", "..") or target_relative.startswith("../"):
-                raise ValueError(f"Symlink escapes runtime root: {candidate_relative}")
+            if target_relative != namespace and not target_relative.startswith(namespace + "/"):
+                raise ValueError(f"Symlink escapes component root: {candidate_relative}")
             resolved = []
             pending = target_relative.split("/") + pending
         else:
@@ -81,12 +84,11 @@ def resolve_virtual_root(root: Path, relative: str) -> Path:
         raise ValueError(f"Symlink target does not exist: {relative}")
     return result
 
-
 def safe_symlink_target(root: Path, link_relative: str, raw_target: str) -> str:
     if not raw_target or "\\\\" in raw_target:
         raise ValueError(f"Invalid symlink target for {link_relative}: {raw_target!r}")
 
-    # Absolute Linux links are interpreted relative to the bundled rootfs,
+    # Absolute Linux links are interpreted relative to their bundled component root,
     # then rewritten to relative links so they cannot escape Android storage.
     namespace = link_relative.split("/", 1)[0]
     if raw_target.startswith("/"):
