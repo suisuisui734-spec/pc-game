@@ -1,13 +1,13 @@
 #include <jni.h>
+
 #include <string>
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_dev_pcgame_MainActivity_nativeEngineStatus(JNIEnv* env, jobject) {
-    const std::string status =
-        "PC Game native core loaded (ARM64 host)\n"
-        "Custom x86/x86-64 interpreter: bring-up prototype\n"
-        "Implemented: NOP, MOV, register XOR/MOV, ADD, SUB, CMP, JZ/JNZ, RET-stop, HLT\n"
-        "Flags: CF, PF, ZF, SF, OF\n"
-        "Not yet available: guest memory, full ISA, ARM64 JIT, Wine, DXVK";
-    return env->NewStringUTF(status.c_str());
+    constexpr char kStatus[] =
+        "PC Game native host: ARM64 Android\n"
+        "Primary x86-64 engine: Box64 (ARM64 Dynarec build)\n"
+        "Box64 source: pinned Nex64 revision\n"
+        "Windows game support: not ready; Wine and graphics stack are not integrated";
+    return env->NewStringUTF(kStatus);
 }
