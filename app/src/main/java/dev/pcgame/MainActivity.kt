@@ -175,8 +175,8 @@ private fun LibraryScreen(hostAbi: String, vulkanAvailable: Boolean) {
                     Text("Android host architecture", color = PcMuted, fontSize = 12.sp)
                     Divider(color = PcSurfaceVariant)
                     StatusLine("Vulkan loader", if (vulkanAvailable) "Terdeteksi" else "Belum terverifikasi", vulkanAvailable)
-                    StatusLine("Bundled runtime", "Payload belum tersedia", false)
-                    StatusLine("Windows launcher", "Menunggu integrasi runtime", false)
+                    StatusLine("Box64 + Proton", "Belum terintegrasi", false)
+                    StatusLine("Proton runtime", "Payload belum tersedia", false)
                 }
             }
         }
@@ -200,11 +200,11 @@ private fun LibraryScreen(hostAbi: String, vulkanAvailable: Boolean) {
 @Composable
 private fun ContainersScreen() {
     Column(Modifier.fillMaxSize()) {
-        PageTitle("Containers", "Setiap game akan memiliki prefix Wine terpisah.")
+        PageTitle("Containers", "Setiap game akan memiliki prefix Proton terpisah.")
         EmptyState(
             symbol = "▣",
             title = "Belum ada container",
-            body = "Container manager belum diimplementasikan. Prefix akan dibuat setelah runtime Wine terverifikasi tersedia."
+            body = "Container manager belum diimplementasikan. Prefix Proton akan dibuat setelah payload runtime terverifikasi tersedia."
         )
     }
 }
@@ -230,7 +230,7 @@ private fun SettingsScreen(nativeInfo: String) {
             InfoCard("Native core", nativeInfo)
         }
         item {
-            InfoCard("Runtime architecture", "Target: Box64 ARM64 + Wine x86-64 + glibc rootfs dibundel internal APK. Payload belum tersedia pada build ini.")
+            InfoCard("Runtime architecture", "Target: Box64 ARM64 + Proton x86-64 + glibc rootfs dibundel internal APK. Payload Proton dan bootstrap belum tersedia pada build ini.")
         }
     }
 }
