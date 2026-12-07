@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val box64JniLibsDir = layout.buildDirectory.dir("generated/box64JniLibs/arm64-v8a").get().asFile.absolutePath
+
 android {
     namespace = "dev.pcgame"
     compileSdk = 35
@@ -17,7 +19,10 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags += listOf("-std=c++20", "-Wall", "-Wextra", "-Werror")
-                arguments += listOf("-DANDROID_STL=c++_shared")
+                arguments += listOf(
+                    "-DANDROID_STL=c++_shared",
+                    "-DPCGAME_BOX64_PACKAGE_DIR=$box64JniLibsDir"
+                )
             }
         }
     }
