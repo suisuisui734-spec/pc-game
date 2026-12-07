@@ -88,15 +88,16 @@ def safe_symlink_target(root: Path, link_relative: str, raw_target: str) -> str:
 
     # Absolute Linux links are interpreted relative to the bundled rootfs,
     # then rewritten to relative links so they cannot escape Android storage.
+    namespace = link_relative.split("/", 1)[0]
     if raw_target.startswith("/"):
-        target_from_root = posixpath.normpath(raw_target.lstrip("/"))
+        target_from_root = posixpath.normpath(posixpath.join(namespace, raw_target.lstrip("/")))
     else:
         target_from_root = posixpath.normpath(
             posixpath.join(posixpath.dirname(link_relative), raw_target)
         )
 
-    if target_from_root in ("", ".", "..") or target_from_root.startswith("../"):
-        raise ValueError(f"Symlink escapes runtime root: {link_relative} -> {raw_target}")
+    if target_from_root != namespace and not target_from_root.startswith(namespace + "/"):
+        raise ValueError(f"Symlink escapes component root: {link_relative} -> {raw_target}")
 
     resolve_virtual_root(root, target_from_root)
     link_parent = posixpath.dirname(link_relative) or "."
