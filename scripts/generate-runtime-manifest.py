@@ -35,11 +35,59 @@ def is_inside(path: Path, root: Path) -> bool:
         return False
 
 
+def resolve_virtual_root(root: Path, relative: str) -> Path:
+    pending = relative.split("/")
+    resolved: list[str] = []
+    visited: set[str] = set()
+    hops = 0
+
+    while pending:
+        part = pending.pop(0)
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not resolved:
+                raise ValueError("Symlink target escapes runtime root")
+            resolved.pop()
+            continue
+
+        candidate_parts = resolved + [part]
+        candidate_relative = "/".join(candidate_parts)
+        candidate = root.joinpath(*candidate_parts)
+
+        if candidate.is_symlink():
+            hops += 1
+            if hops > 40 or candidate_relative in visited:
+                raise ValueError(f"Symlink cycle detected: {candidate_relative}")
+            visited.add(candidate_relative)
+            raw_target = os.readlink(candidate)
+            if raw_target.startswith("/"):
+                target_relative = posixpath.normpath(raw_target.lstrip("/"))
+            else:
+                target_relative = posixpath.normpath(
+                    posixpath.join(posixpath.dirname(candidate_relative), raw_target)
+                )
+            if target_relative in ("", ".", "..") or target_relative.startswith("../"):
+                raise ValueError(f"Symlink escapes runtime root: {candidate_relative}")
+            resolved = []
+            pending = target_relative.split("/") + pending
+        else:
+            if pending and not candidate.is_dir():
+                raise ValueError(f"Symlink target parent is not a directory: {candidate_relative}")
+            resolved.append(part)
+
+    result = root.joinpath(*resolved)
+    if not os.path.lexists(result):
+        raise ValueError(f"Symlink target does not exist: {relative}")
+    return result
+
+
 def safe_symlink_target(root: Path, link_relative: str, raw_target: str) -> str:
     if not raw_target or "\\\\" in raw_target:
         raise ValueError(f"Invalid symlink target for {link_relative}: {raw_target!r}")
 
-    # Linux absolute links are rebased as if the runtime root were /.
+    # Absolute Linux links are interpreted relative to the bundled rootfs,
+    # then rewritten to relative links so they cannot escape Android storage.
     if raw_target.startswith("/"):
         target_from_root = posixpath.normpath(raw_target.lstrip("/"))
     else:
@@ -50,18 +98,9 @@ def safe_symlink_target(root: Path, link_relative: str, raw_target: str) -> str:
     if target_from_root in ("", ".", "..") or target_from_root.startswith("../"):
         raise ValueError(f"Symlink escapes runtime root: {link_relative} -> {raw_target}")
 
-    target_path = root.joinpath(*target_from_root.split("/"))
-    try:
-        resolved_target = target_path.resolve(strict=True)
-    except (FileNotFoundError, RuntimeError) as error:
-        raise ValueError(f"Broken or cyclic symlink: {link_relative} -> {raw_target}") from error
-
-    if not is_inside(resolved_target, root):
-        raise ValueError(f"Symlink resolves outside runtime root: {link_relative}")
-
+    resolve_virtual_root(root, target_from_root)
     link_parent = posixpath.dirname(link_relative) or "."
     return posixpath.relpath(target_from_root, link_parent)
-
 
 def collect_payload(root: Path) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
