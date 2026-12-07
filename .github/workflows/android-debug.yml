@@ -11,8 +11,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and run CPU core tests
         run: |
-          g++ -std=c++20 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/cpu/x86_interpreter.cpp tests/core_test.cpp -o cpu_core_test
+          g++ -std=c++20 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/cpu/x86_interpreter.cpp app/src/main/cpp/memory/guest_memory.cpp tests/core_test.cpp -o cpu_core_test
           ./cpu_core_test
+          g++ -std=c++20 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/memory/guest_memory.cpp tests/memory_test.cpp -o memory_test
+          ./memory_test
   android-debug:
     runs-on: ubuntu-latest
     steps:
