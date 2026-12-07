@@ -1,5 +1,14 @@
 # Proton integration contract
 
+## Pinned upstream baseline
+
+- Upstream: `ValveSoftware/Proton`
+- Release tag: `proton-11.0-3`
+- Immutable commit: `e78e12322b45bb31e95420a98d41e9aa13c2c07f`
+- Initial build target: upstream x86-64 redistributable (`make redist`), not the ARM64 Proton/FEX path.
+
+The tag and commit are pinned as the initial compatibility baseline. All Git submodules must be initialized recursively at the exact gitlink revisions recorded by this commit. Do not track a moving branch or independently upgrade Wine, DXVK, VKD3D-Proton, or other subcomponents. This project consumes upstream source/build output and does not patch the Proton or Wine upstream repositories.
+
 ## Architecture decision
 
 - Android host: arm64-v8a.
