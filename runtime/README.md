@@ -34,3 +34,9 @@ Initial target is x86-64 Windows games. 32-bit Windows games require a separatel
 ## Licensing
 
 Proton and each bundled subcomponent have individual license and redistribution obligations. Preserve upstream notices, source references, and required corresponding-source availability. See THIRD_PARTY_NOTICES.md.
+
+## Proton build workflow
+
+A manual workflow is available at `.github/workflows/build-proton-redist.yml`. It checks out the exact pinned Proton commit and recursively pinned submodules, then invokes the upstream SDK-container build flow and `make redist`. It requires a user-managed Linux x86-64 GitHub Actions runner with a working Docker or Podman installation and sufficient free disk space. The workflow is intentionally not attached to ordinary Android CI because Proton's SDK build is resource-intensive.
+
+The generated artifact is a review input, not yet an Android-ready runtime. Before bundling, the redist must be inspected for required files, license notices, dynamic dependencies, and compatibility with the selected x86-64 glibc rootfs. The build workflow has not been executed unless a successful manual run is recorded.
