@@ -1,49 +1,66 @@
 # PC Game
 
-MediaTek-focused Android PC gaming environment. Native bring-up project.
+**PC Game** is an Android ARM64 PC-game compatibility environment, initially focused on MediaTek devices with Mali GPUs.
 
-## Current status
+## Current architecture
 
-- Kotlin Android launcher shell.
-- ARM64 Android native library (C++20/JNI).
-- Custom x86/x86-64 interpreter prototype with 16 GPR slots.
-- Guest memory subsystem with sorted non-overlapping regions, bounds checks, and read/write/execute permissions.
-- Initial instruction semantics: NOP, HLT, RET-stop, MOV immediate, register MOV, register XOR, accumulator ADD/SUB/CMP, short JZ/JNZ.
-- Arithmetic status flags: CF, PF, ZF, SF, OF.
-- Explicit unsupported-opcode and unsupported-memory-addressing results.
-- Native host tests and GitHub Actions Android debug workflow.
+- Android application shell (Kotlin).
+- Native Android host layer (C++20/JNI).
+- **Box64 is the primary x86-64 Linux execution engine**. The project pins the Nex64 Box64 source revision `2efc5e2daf62a74f8c26eaefc46fc03f4e65b5d9` and builds it for Android ARM64 with the ARM64 dynamic recompiler.
+- Guest-memory utilities are retained as a separately tested host-side subsystem.
+- The previous custom x86 interpreter remains only as an isolated research/test prototype; it is not linked into the application runtime.
 
-## Important limitations
+## Important compatibility boundaries
 
-This is **not yet a Windows PC emulator** and cannot launch Windows games. The interpreter is a bring-up prototype, not a complete x86 decoder. The guest memory subsystem is currently standalone and is not yet connected to x86 memory operands. Stack semantics, interrupts/exceptions, floating point/SIMD, system instructions, calling conventions, and ARM64 dynamic recompilation are not implemented. The RET opcode currently stops execution rather than popping a guest return address. Memory-form ModRM instructions are rejected.
+Box64 executes **x86-64 Linux ELF programs** on ARM64. Box64 alone is not a Windows emulator and does not make Windows games launchable.
 
-Wine, DXVK, and a game-capable bundled runtime are not integrated yet. Bundling a Windows runtime will require dependency, ABI, licensing, and APK-size audits.
+A Windows game runtime still requires a compatible Wine/Proton environment, the required x86-64 Linux libraries, and a graphics translation stack that works with the device's Android driver. 32-bit x86 support is not included in this ARM64-only build. No ARM64EC path is enabled.
 
-## Build
+Mali support is a separate graphics integration milestone. Qualcomm Turnip is an Adreno driver and must not be treated as a Mali driver. This repository does not yet claim DXVK, VKD3D-Proton, Wine, or a game-ready Mali Vulkan/OpenGL stack is integrated.
 
-Requires JDK 17, Android SDK 35, NDK 27.2.12479018, CMake 3.22.1, and Gradle 8.9.
+## Build requirements
+
+- JDK 17
+- Android SDK platform 35 and build tools 35.0.0
+- Android NDK 27.2.12479018
+- CMake 3.22.1
+- Gradle 8.9
+- Network access during the first native build to fetch the pinned Box64 source revision
+
+Build the ARM64 debug APK:
 
 ```bash
-gradle assembleDebug
+gradle --no-daemon assembleDebug
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`
+The APK packages the Box64 executable in the ARM64 native-library directory under the filename `libbox64.so`. It is an executable, not a JNI shared library; do not pass it to `System.loadLibrary`. Runtime process launch and Wine integration remain separate validated milestones.
 
 ## Native tests
 
 ```bash
-g++ -std=c++20 -Wall -Wextra -Werror -Iapp/src/main/cpp app/src/main/cpp/cpu/x86_interpreter.cpp tests/core_test.cpp -o cpu_core_test
+g++ -std=c++20 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+  app/src/main/cpp/cpu/x86_interpreter.cpp \
+  app/src/main/cpp/memory/guest_memory.cpp \
+  tests/core_test.cpp -o cpu_core_test
 ./cpu_core_test
+
+g++ -std=c++20 -Wall -Wextra -Werror -Iapp/src/main/cpp \
+  app/src/main/cpp/memory/guest_memory.cpp \
+  tests/memory_test.cpp -o memory_test
+./memory_test
 ```
 
-## Next engineering milestones
+## Roadmap
 
-1. Connect the guest memory model to x86 ModRM/SIB memory operands.
-2. Add stack semantics and precise guest memory faults/exceptions.
-3. Expand decoder coverage and table-driven decode tests.
-4. Add differential tests against a trusted x86 reference.
-5. Design an ARM64 dynamic recompiler only after interpreter correctness.
-6. Integrate Wine and graphics stack with license audits.
-7. Add verified bundled runtime payload and package-size checks.
+1. Verify the Box64 executable on-device and validate its Bionic/Android syscall behavior.
+2. Add a controlled Linux root filesystem and x86-64 library payload.
+3. Integrate Wine/Proton only after Box64 runtime validation.
+4. Implement a Mali-specific graphics path and test Vulkan/OpenGL capabilities on real MediaTek hardware.
+5. Add per-game profiles, frame pacing, memory limits, and thermal-aware scheduling.
+6. Add 32-bit compatibility only after selecting and validating a separate compatible execution path.
 
-Third-party components must retain their original licenses and notices.
+## Third-party source
+
+Box64 is distributed under the MIT License. Its original copyright and license are retained in the Nex64 source repository. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Do not describe this project as a finished Windows PC emulator until the Wine, graphics, and game-launch path has passed device testing.
