@@ -44,6 +44,7 @@ internal class RuntimeBootstrap(context: Context) {
     private data class Manifest(
         val version: String,
         val profileId: String,
+        val components: Set<String>,
         val files: List<PayloadFile>,
         val totalBytes: Long,
         val rawDigest: String
@@ -117,6 +118,14 @@ internal class RuntimeBootstrap(context: Context) {
         require(version.isNotEmpty() && version.length <= 96) { "Invalid runtime version" }
         require(profileId == "proton-box64-x86_64") { "Unexpected runtime profile" }
 
+        val componentArray = json.getJSONArray("components")
+        val components = buildSet {
+            for (index in 0 until componentArray.length()) add(componentArray.getString(index))
+        }
+        require(components.containsAll(REQUIRED_COMPONENTS)) {
+            "Runtime manifest is missing required components"
+        }
+
         val array = json.getJSONArray("files")
         require(array.length() in 1..MAX_FILE_COUNT) { "Invalid runtime file count" }
         val files = ArrayList<PayloadFile>(array.length())
@@ -156,7 +165,7 @@ internal class RuntimeBootstrap(context: Context) {
             }
         }
         require(total > 0L && files.any { it.type == "file" }) { "Runtime payload has no regular files" }
-        return Manifest(version, profileId, files, total, sha256(bytes))
+        return Manifest(version, profileId, components, files, total, sha256(bytes))
     }
 
     private fun copyAndVerify(entry: PayloadFile) {
@@ -312,6 +321,7 @@ internal class RuntimeBootstrap(context: Context) {
         const val MAX_MANIFEST_BYTES = 4 * 1024 * 1024
         const val MAX_FILE_COUNT = 100_000
         const val MAX_PATH_LENGTH = 1024
+        val REQUIRED_COMPONENTS = setOf("box64", "proton-redist", "glibc-rootfs")
         val SHA256 = Regex("^[0-9a-f]{64}$")
     }
 }
