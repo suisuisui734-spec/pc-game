@@ -287,9 +287,13 @@ internal class RuntimeBootstrap(context: Context) {
             "Absolute or platform-specific symlink target rejected"
         }
         val root = Paths.get("/pcgame-runtime-root")
+        val namespace = linkPath.substringBefore('/')
+        val componentRoot = root.resolve(namespace)
         val link = root.resolve(linkPath).normalize()
         val resolved = link.parent.resolve(target).normalize()
-        require(resolved.startsWith(root) && resolved != root) { "Symlink target escapes runtime root" }
+        require(resolved.startsWith(componentRoot) && resolved != componentRoot) {
+            "Symlink target escapes its runtime component"
+        }
     }
 
     private fun validateRelativePath(path: String) {
