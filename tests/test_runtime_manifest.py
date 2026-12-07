@@ -1,12 +1,17 @@
 from __future__ import annotations
 
-import sys
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from generate_runtime_manifest import safe_symlink_target  # noqa: E402
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "generate-runtime-manifest.py"
+SPEC = importlib.util.spec_from_file_location("generate_runtime_manifest", SCRIPT)
+if SPEC is None or SPEC.loader is None:
+    raise ImportError(f"Cannot load manifest generator: {SCRIPT}")
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+safe_symlink_target = MODULE.safe_symlink_target
 
 
 class SymlinkManifestTests(unittest.TestCase):
@@ -21,15 +26,11 @@ class SymlinkManifestTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_normalizes_absolute_linux_target_inside_component(self) -> None:
-        target = safe_symlink_target(
-            self.root, "rootfs/lib/libc.so.6", "/lib64/libc.so.6"
-        )
+        target = safe_symlink_target(self.root, "rootfs/lib/libc.so.6", "/lib64/libc.so.6")
         self.assertEqual(target, "../lib64/libc.so.6")
 
     def test_preserves_safe_relative_target(self) -> None:
-        target = safe_symlink_target(
-            self.root, "rootfs/lib/libc.so.6", "../lib64/libc.so.6"
-        )
+        target = safe_symlink_target(self.root, "rootfs/lib/libc.so.6", "../lib64/libc.so.6")
         self.assertEqual(target, "../lib64/libc.so.6")
 
     def test_rejects_windows_backslash_target(self) -> None:
