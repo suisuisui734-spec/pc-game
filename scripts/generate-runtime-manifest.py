@@ -85,7 +85,7 @@ def resolve_virtual_root(root: Path, relative: str) -> Path:
     return result
 
 def safe_symlink_target(root: Path, link_relative: str, raw_target: str) -> str:
-    if not raw_target or "\\\\" in raw_target:
+    if not raw_target or "\\" in raw_target:
         raise ValueError(f"Invalid symlink target for {link_relative}: {raw_target!r}")
 
     # Absolute Linux links are interpreted relative to their bundled component root,
