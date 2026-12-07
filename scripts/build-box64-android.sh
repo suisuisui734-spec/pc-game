@@ -71,4 +71,4 @@ fi
 DEST="$ROOT_DIR/app/src/main/assets/runtime/payload/arm64-v8a/box64"
 install -m 0755 "$BOX64_BIN" "$DEST"
 file "$DEST"
-sha256sum "$DEST" > "$ROOT_DIR/app/src/main/assets/runtime/payload/arm64-v8a/box64.sha256"
+sha256sum "$DEST" > "$ROOT_DIR/app/src/main/assets/runtime/box64.sha256"
