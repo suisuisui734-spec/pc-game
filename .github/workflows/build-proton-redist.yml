@@ -58,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           test -d proton-build/build
-          REDIST_DIR="$(find proton-build/build -mindepth 1 -maxdepth 1 -type d ! -name '*-deploy' -print -quit)"
+          REDIST_DIR="proton-build/build/proton-11.0-3"
           test -n "$REDIST_DIR"
           test -f "$REDIST_DIR/proton"
           test -f "$REDIST_DIR/version"
