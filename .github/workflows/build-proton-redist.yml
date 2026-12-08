@@ -1,4 +1,4 @@
-name: Build pinned Proton redist
+name: Build pinned Proton runtime and APK
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  proton-redist:
+  proton-runtime:
     # Requires a user-managed Linux x86-64 runner with Docker/Podman and ample disk.
     runs-on: [self-hosted, linux, x64]
     timeout-minutes: 1440
@@ -15,6 +15,8 @@ jobs:
       PROTON_COMMIT: e78e12322b45bb31e95420a98d41e9aa13c2c07f
       PROTON_BUILD_NAME: pc-game-proton11
     steps:
+      - uses: actions/checkout@v4
+
       - name: Preflight host
         shell: bash
         run: |
@@ -22,11 +24,17 @@ jobs:
           uname -a
           df -h
           git --version
-          docker --version || podman --version
           if command -v docker >/dev/null 2>&1; then
+            docker --version
             docker info
-          else
+            echo "CONTAINER_ENGINE=docker" >> "$GITHUB_ENV"
+          elif command -v podman >/dev/null 2>&1; then
+            podman --version
             podman info
+            echo "CONTAINER_ENGINE=podman" >> "$GITHUB_ENV"
+          else
+            echo "Docker or Podman is required" >&2
+            exit 1
           fi
 
       - name: Fetch pinned Proton source and submodules
@@ -53,27 +61,73 @@ jobs:
           ../proton-src/configure.sh --build-name="$PROTON_BUILD_NAME" --target-arch=x86_64
           make redist
 
-      - name: Verify redist output
+      - name: Verify Proton redist
         shell: bash
         run: |
           set -euo pipefail
-          test -d proton-build/build
-          REDIST_DIR="proton-build/build/proton-11.0-3"
-          test -n "$REDIST_DIR"
-          test -f "$REDIST_DIR/proton"
+          REDIST_DIR="$GITHUB_WORKSPACE/proton-build/build/proton-11.0-3"
+          test -x "$REDIST_DIR/proton"
           test -f "$REDIST_DIR/version"
-          printf 'Redistributable: %s\n' "$REDIST_DIR"
           du -sh "$REDIST_DIR"
-          find "$REDIST_DIR" -maxdepth 2 -type f | head -100
-          echo "$REDIST_DIR" > proton-redist-path.txt
+          echo "PROTON_REDIST_DIR=$REDIST_DIR" >> "$GITHUB_ENV"
 
-      - name: Upload Proton build artifact for review
+      - name: Prepare x86-64 glibc rootfs
+        run: bash scripts/build-glibc-rootfs.sh --engine "$CONTAINER_ENGINE" --output "$RUNNER_TEMP/pcgame-rootfs"
+
+      - name: Build Box64 for Android ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y make git curl unzip file cmake build-essential
+          CMAKE_BIN="$(command -v cmake)" bash scripts/build-box64-android.sh
+
+      - name: Assemble and verify complete runtime payload
+        run: |
+          python3 scripts/package-proton-runtime.py \
+            --proton "$PROTON_REDIST_DIR" \
+            --rootfs "$RUNNER_TEMP/pcgame-rootfs/rootfs" \
+            --version "proton-11.0-3+ubuntu22.04"
+          python3 -m unittest discover -s tests -v
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Build APK with bundled Proton runtime
+        run: gradle :app:assembleDebug
+
+      - name: Audit final APK
+        run: python3 scripts/audit-apk.py app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload complete APK
         uses: actions/upload-artifact@v4
         with:
-          name: pc-game-proton-11-x86_64-redist
-          path: |
-            proton-build/build/
-            proton-submodules.txt
-            proton-redist-path.txt
+          name: pc-game-proton11-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
+
+      - name: Upload runtime payload and build provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-game-proton11-runtime-payload
+          path: |
+            app/src/main/assets/runtime/payload/
+            app/src/main/assets/runtime/manifest.json
+            app/src/main/assets/runtime/box64.sha256
+            proton-submodules.txt
+          if-no-files-found: error
+          retention-days: 14
