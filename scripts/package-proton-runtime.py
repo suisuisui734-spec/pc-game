@@ -75,7 +75,9 @@ def assemble(proton: Path, rootfs: Path, box64: Path, payload: Path, manifest: P
     backup = payload.with_name(payload.name + ".previous")
     manifest_backup = manifest.with_name(manifest.name + ".previous")
     try:
-        box64_destination = staging / "arm64-v8a" / "box64"\n        box64_destination.parent.mkdir(parents=True, exist_ok=True)\n        shutil.copy2(box64, box64_destination, follow_symlinks=True)
+        box64_destination = staging / "arm64-v8a" / "box64"
+        box64_destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(box64, box64_destination, follow_symlinks=True)
         (staging / "arm64-v8a" / "box64").chmod(
             (staging / "arm64-v8a" / "box64").stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
         )
