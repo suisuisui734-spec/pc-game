@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
         }
         val nativeInfo = runCatching { NativeBridge.buildInfo() }.getOrDefault("Native core status unavailable")
         val hostAbi = runCatching { NativeBridge.hostAbi() }.getOrDefault("unknown")
-        val vulkanAvailable = runCatching { NativeBridge.hasVulkanLoader() }.getOrDefault(false)
+        val vulkanSummary = runCatching { NativeBridge.vulkanDeviceSummary() }.getOrDefault("Probe Vulkan tidak tersedia")
 
         lifecycleScope.launch {
             val loaded = withContext(Dispatchers.IO) { runCatching { library.list() } }
@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
                 onSurfaceVariant = PcMuted
             )) {
                 PcGameApp(
-                    nativeInfo, hostAbi, vulkanAvailable, runtimeStatus, games,
+                    nativeInfo, hostAbi, vulkanSummary, runtimeStatus, games,
                     containerIds, libraryMessage,
                     onImport = { gameFolderPicker.launch(null) },
                     onCreateContainer = ::createContainer,
@@ -169,7 +169,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun PcGameApp(
-    nativeInfo: String, hostAbi: String, vulkanAvailable: Boolean, runtimeStatus: String,
+    nativeInfo: String, hostAbi: String, vulkanSummary: String, runtimeStatus: String,
     games: List<PcGame>, containerIds: Set<String>, libraryMessage: String,
     onImport: () -> Unit, onCreateContainer: (PcGame) -> Unit, onLaunch: (PcGame) -> Unit
 ) {
@@ -188,7 +188,7 @@ private fun PcGameApp(
         Column(Modifier.fillMaxSize().padding(padding)) {
             AppHeader()
             when (selectedTab) {
-                PcTab.Library -> LibraryScreen(hostAbi, vulkanAvailable, runtimeStatus, games, libraryMessage, onImport, onLaunch)
+                PcTab.Library -> LibraryScreen(hostAbi, vulkanSummary, runtimeStatus, games, libraryMessage, onImport, onLaunch)
                 PcTab.Containers -> ContainersScreen(games, containerIds, onCreateContainer)
                 PcTab.Settings -> SettingsScreen(nativeInfo)
             }
@@ -226,7 +226,7 @@ private fun PageTitle(title: String, subtitle: String) {
 
 @Composable
 private fun LibraryScreen(
-    hostAbi: String, vulkanAvailable: Boolean, runtimeStatus: String,
+    hostAbi: String, vulkanSummary: String, runtimeStatus: String,
     games: List<PcGame>, libraryMessage: String, onImport: () -> Unit, onLaunch: (PcGame) -> Unit
 ) {
     var search by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
@@ -251,7 +251,7 @@ private fun LibraryScreen(
                     Text(hostAbi, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("Android host architecture", color = PcMuted, fontSize = 12.sp)
                     Divider(color = PcSurfaceVariant)
-                    StatusLine("Vulkan loader", if (vulkanAvailable) "Terdeteksi" else "Belum terverifikasi", vulkanAvailable)
+                    Text("ANDROID HOST VULKAN", color = PcCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)\n                    Text(vulkanSummary, color = PcMuted, fontSize = 11.sp, lineHeight = 16.sp)\n                    Text("Probe ini hanya menguji Vulkan Android. Belum membuktikan bridge Vulkan x86-64 untuk Proton.", color = PcMuted, fontSize = 10.sp, lineHeight = 14.sp)
                     StatusLine("Box64 + Proton", "Launcher eksperimental", false)
                     StatusLine("Proton runtime", runtimeStatus, runtimeStatus.startsWith("Runtime siap:"))
                 }
