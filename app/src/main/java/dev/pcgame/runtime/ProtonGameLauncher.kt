@@ -19,7 +19,6 @@ internal class ProtonGameLauncher(context: Context) {
 
     data class Session(
         val gameId: String,
-        val pid: Int,
         val logFile: File,
         val prefixDirectory: File
     )
@@ -144,7 +143,7 @@ internal class ProtonGameLauncher(context: Context) {
                 running.remove(game.id, process)
             }
         }
-        Session(game.id, process.pid().toInt(), logFile, expectedPrefix)
+        Session(game.id, logFile, expectedPrefix)
     }
 
     fun isRunning(gameId: String): Boolean = running[gameId]?.isAlive == true
