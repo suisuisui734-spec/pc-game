@@ -86,7 +86,10 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             val loaded = withContext(Dispatchers.IO) { runCatching { library.list() } }
-            loaded.onSuccess { loadedGames ->\n                games = loadedGames\n                containerIds = loadedGames.filter { File(it.prefixPath).isDirectory }.map { it.id }.toSet()\n            }.onFailure { libraryMessage = "Library gagal dibaca: ${it.message}" }
+            loaded.onSuccess { loadedGames ->
+                games = loadedGames
+                containerIds = loadedGames.filter { File(it.prefixPath).isDirectory }.map { it.id }.toSet()
+            }.onFailure { libraryMessage = "Library gagal dibaca: ${it.message}" }
             runtimeStatus = when (val result = RuntimeBootstrap(this@MainActivity).ensureInstalled()) {
                 is RuntimeBootstrap.Result.Ready -> "Runtime siap: ${result.version}"
                 RuntimeBootstrap.Result.PayloadMissing -> "Payload Proton belum tersedia"
