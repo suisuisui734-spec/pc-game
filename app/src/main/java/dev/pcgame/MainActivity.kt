@@ -47,6 +47,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.pcgame.library.GameLibraryRepository
 import dev.pcgame.library.PcGame
 import dev.pcgame.runtime.RuntimeBootstrap
+import dev.pcgame.runtime.ProtonGameLauncher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,11 +70,13 @@ class MainActivity : ComponentActivity() {
     private var containerIds by mutableStateOf<Set<String>>(emptySet())
     private var libraryMessage by mutableStateOf("Pilih file .exe untuk menambah game.")
     private lateinit var library: GameLibraryRepository
+    private lateinit var gameLauncher: ProtonGameLauncher
     private lateinit var gamePicker: androidx.activity.result.ActivityResultLauncher<Array<String>>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         library = GameLibraryRepository(this)
+        gameLauncher = ProtonGameLauncher(this)
         gamePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
             if (uri != null) importGame(uri)
         }
@@ -133,15 +136,26 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchGame(game: PcGame) {
-        val activeRuntime = File(filesDir, "pcgame/runtime/active")
-        if (!File(activeRuntime, "proton/proton").isFile ||
-            !File(activeRuntime, "rootfs/bin/bash").isFile ||
-            !File(activeRuntime, "arm64-v8a/box64").canExecute()
-        ) {
-            Toast.makeText(this, "Runtime Proton/Box64 belum lengkap. Game belum dapat dijalankan.", Toast.LENGTH_LONG).show()
-            return
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { gameLauncher.start(game) }
+            }
+            result.onSuccess { session ->
+                libraryMessage = "Proses dimulai untuk ${game.title}; log: ${session.logFile.name}"
+                Toast.makeText(
+                    this@MainActivity,
+                    "Proses Proton dimulai (PID ${session.pid}). Belum berarti game berhasil tampil.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }.onFailure { error ->
+                libraryMessage = "Peluncuran gagal: ${error.message}"
+                Toast.makeText(
+                    this@MainActivity,
+                    "Tidak dapat menjalankan game: ${error.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
-        Toast.makeText(this, "Launcher Proton Android belum diaktifkan.", Toast.LENGTH_LONG).show()
     }
 }
 
