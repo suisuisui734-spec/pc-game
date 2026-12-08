@@ -68,17 +68,22 @@ class MainActivity : ComponentActivity() {
     private var runtimeStatus by mutableStateOf("Memeriksa runtime internal…")
     private var games by mutableStateOf<List<PcGame>>(emptyList())
     private var containerIds by mutableStateOf<Set<String>>(emptySet())
-    private var libraryMessage by mutableStateOf("Pilih file .exe untuk menambah game.")
+    private var libraryMessage by mutableStateOf("Pilih folder instalasi game untuk mengimpor semua file.")
     private lateinit var library: GameLibraryRepository
     private lateinit var gameLauncher: ProtonGameLauncher
-    private lateinit var gamePicker: androidx.activity.result.ActivityResultLauncher<Array<String>>
+    private lateinit var gameFolderPicker: androidx.activity.result.ActivityResultLauncher<Uri?>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         library = GameLibraryRepository(this)
         gameLauncher = ProtonGameLauncher(this)
-        gamePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-            if (uri != null) importGame(uri)
+        gameFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+            if (uri != null) {
+                runCatching {
+                    contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                importGameFolder(uri)
+            }
         }
         val nativeInfo = runCatching { NativeBridge.buildInfo() }.getOrDefault("Native core status unavailable")
         val hostAbi = runCatching { NativeBridge.hostAbi() }.getOrDefault("unknown")
@@ -107,7 +112,7 @@ class MainActivity : ComponentActivity() {
                 PcGameApp(
                     nativeInfo, hostAbi, vulkanAvailable, runtimeStatus, games,
                     containerIds, libraryMessage,
-                    onImport = { gamePicker.launch(arrayOf("*/*")) },
+                    onImport = { gameFolderPicker.launch(null) },
                     onCreateContainer = ::createContainer,
                     onLaunch = ::launchGame
                 )
@@ -115,13 +120,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun importGame(uri: Uri) {
-        libraryMessage = "Mengimpor executable…"
+    private fun importGameFolder(uri: Uri) {
+        libraryMessage = "Mengimpor seluruh folder game…"
         lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) { runCatching { library.importExecutable(uri) } }
+            val result = withContext(Dispatchers.IO) { runCatching { library.importGameFolder(uri) } }
             result.onSuccess { game ->
                 games = withContext(Dispatchers.IO) { library.list() }
-                libraryMessage = "Game berhasil ditambahkan: ${game.title}"
+                libraryMessage = "Folder game berhasil diimpor: ${game.title}"
             }.onFailure { libraryMessage = "Import gagal: ${it.message ?: "kesalahan tidak diketahui"}" }
         }
     }
@@ -229,13 +234,13 @@ private fun LibraryScreen(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            PageTitle("Game Library", "Impor executable Windows dan kelola game.")
+            PageTitle("Game Library", "Impor folder instalasi lengkap dan kelola game.")
             OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(),
                 singleLine = true, label = { Text("Cari game") }, placeholder = { Text("Nama game…") })
             Spacer(Modifier.height(8.dp))
             Button(onClick = onImport, modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = PcCyan, contentColor = PcBackground)) {
-                Text("+  IMPORT FILE EXE", fontWeight = FontWeight.Bold)
+                Text("+  IMPORT FOLDER GAME", fontWeight = FontWeight.Bold)
             }
             Text(libraryMessage, color = PcMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
         }
@@ -256,7 +261,7 @@ private fun LibraryScreen(
         val filtered = games.filter { it.title.contains(search, ignoreCase = true) }
         if (filtered.isEmpty()) item {
             EmptyState("▧", if (search.isBlank()) "Library masih kosong" else "Tidak ada hasil",
-                if (search.isBlank()) "Gunakan tombol import untuk menambahkan file .exe. File disalin ke penyimpanan internal aplikasi."
+                if (search.isBlank()) "Pilih folder instalasi game. Semua file dan subfolder akan disalin ke penyimpanan internal aplikasi."
                 else "Game dengan nama tersebut belum ada di library.")
         } else items(filtered, key = { it.id }) { game -> GameCard(game, onLaunch) }
     }
@@ -269,7 +274,7 @@ private fun GameCard(game: PcGame, onLaunch: (PcGame) -> Unit) {
             Text(game.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             Text(File(game.executablePath).name, color = PcMuted, fontSize = 11.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Windows executable", color = PcMuted, fontSize = 11.sp)
+                Text("Folder game lengkap", color = PcMuted, fontSize = 11.sp)
                 Spacer(Modifier.weight(1f))
                 OutlinedButton(onClick = { onLaunch(game) }) { Text("Jalankan") }
             }
@@ -283,7 +288,7 @@ private fun ContainersScreen(games: List<PcGame>, containerIds: Set<String>, onC
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { PageTitle("Containers", "Ruang penyimpanan terpisah untuk setiap game.") }
-        if (games.isEmpty()) item { EmptyState("▣", "Belum ada game", "Impor file .exe dari Library terlebih dahulu.") }
+        if (games.isEmpty()) item { EmptyState("▣", "Belum ada game", "Impor folder instalasi game dari Library terlebih dahulu.") }
         else items(games, key = { it.id }) { game ->
             Card(colors = CardDefaults.cardColors(containerColor = PcSurface)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
