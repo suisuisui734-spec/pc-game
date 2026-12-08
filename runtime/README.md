@@ -40,3 +40,18 @@ Proton and each bundled subcomponent have individual license and redistribution 
 A manual workflow is available at `.github/workflows/build-proton-redist.yml`. It checks out the exact pinned Proton commit and recursively pinned submodules, then invokes the upstream SDK-container build flow and `make redist`. It requires a user-managed Linux x86-64 GitHub Actions runner with a working Docker or Podman installation and sufficient free disk space. The workflow is intentionally not attached to ordinary Android CI because Proton's SDK build is resource-intensive.
 
 The generated artifact is a review input, not yet an Android-ready runtime. Before bundling, the redist must be inspected for required files, license notices, dynamic dependencies, and compatibility with the selected x86-64 glibc rootfs. The build workflow has not been executed unless a successful manual run is recorded.
+
+## Reproducible payload assembly
+
+After building the pinned upstream Proton redistributable and preparing an x86-64 glibc rootfs that contains executable Python 3, run:
+
+```bash
+python3 scripts/package-proton-runtime.py \
+  --proton /absolute/path/to/proton-11.0-3 \
+  --rootfs /absolute/path/to/x86_64-rootfs \
+  --version proton-11.0-3+glibc-22.04
+```
+
+The packager verifies ELF architecture before copying anything: Box64 must be AArch64; Python 3, the glibc loader, and libc must be x86-64. It stages Proton, rootfs, and Box64 together, preserves symlinks and executable modes, then invokes the manifest generator to hash every regular file. It refuses incomplete or mismatched inputs and replaces the existing payload only after manifest generation succeeds.
+
+The rootfs must be a real x86-64 Linux userspace, not Android's Bionic libraries. This packaging step does not create an Android Vulkan bridge and does not establish that DXVK/VKD3D-Proton can render through a Mali driver. That remains a separate runtime acceptance requirement.
