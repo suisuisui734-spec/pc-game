@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
                 libraryMessage = "Proses dimulai untuk ${game.title}; log: ${session.logFile.name}"
                 Toast.makeText(
                     this@MainActivity,
-                    "Proses Proton dimulai (PID ${session.pid}). Belum berarti game berhasil tampil.",
+                    "Proses Proton dimulai. Belum berarti game berhasil tampil.",
                     Toast.LENGTH_LONG
                 ).show()
             }.onFailure { error ->
