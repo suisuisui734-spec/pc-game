@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,16 +70,14 @@ class MainActivity : ComponentActivity() {
     private var containerIds by mutableStateOf<Set<String>>(emptySet())
     private var libraryMessage by mutableStateOf("Pilih file .exe untuk menambah game.")
     private lateinit var library: GameLibraryRepository
-
-    private val gamePicker by lazy {
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-            if (uri != null) importGame(uri)
-        }
-    }
+    private lateinit var gamePicker: androidx.activity.result.ActivityResultLauncher<Array<String>>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         library = GameLibraryRepository(this)
+        gamePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+            if (uri != null) importGame(uri)
+        }
         val nativeInfo = runCatching { NativeBridge.buildInfo() }.getOrDefault("Native core status unavailable")
         val hostAbi = runCatching { NativeBridge.hostAbi() }.getOrDefault("unknown")
         val vulkanAvailable = runCatching { NativeBridge.hasVulkanLoader() }.getOrDefault(false)
