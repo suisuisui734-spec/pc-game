@@ -40,7 +40,7 @@ rm -f "$OUTPUT/rootfs.tar"
       libxinerama1:i386 libxxf86vm1:i386 libxcomposite1:i386 \
       libxdamage1:i386 libxss1:i386 libxtst6:i386 libgl1:i386
     rm -rf /var/lib/apt/lists/* /var/cache/apt/* /usr/share/doc/* /usr/share/man/* /usr/share/info/*
-    tar --numeric-owner -C / -cpf /pcgame-out/rootfs.tar bin lib lib32 lib64 usr etc
+    tar --numeric-owner -C / -cpf /pcgame-out/rootfs.tar bin lib lib64 usr etc
   '
 
 tar -C "$OUTPUT/rootfs" -xpf "$OUTPUT/rootfs.tar"
