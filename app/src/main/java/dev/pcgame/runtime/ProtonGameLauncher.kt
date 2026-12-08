@@ -34,9 +34,15 @@ internal class ProtonGameLauncher(context: Context) {
         }
 
         val executable = File(game.executablePath).canonicalFile
+        val gameDirectory = File(game.gameDirectory).canonicalFile
         val canonicalGamesRoot = gamesRoot.canonicalFile
-        require(executable.path.startsWith(canonicalGamesRoot.path + File.separator) && executable.isFile) {
-            "Executable game tidak ditemukan di penyimpanan PC Game"
+        require(gameDirectory.isDirectory &&
+            gameDirectory.path.startsWith(canonicalGamesRoot.path + File.separator)) {
+            "Folder game tidak ditemukan di penyimpanan PC Game"
+        }
+        require(executable.isFile &&
+            executable.path.startsWith(gameDirectory.path + File.separator)) {
+            "Executable game berada di luar folder instalasi"
         }
 
         val expectedPrefix = File(containersRoot, game.id).canonicalFile
@@ -105,7 +111,7 @@ internal class ProtonGameLauncher(context: Context) {
             executable.absolutePath
         )
         val builder = ProcessBuilder(command)
-            .directory(executable.parentFile)
+            .directory(gameDirectory)
             .redirectErrorStream(true)
             .redirectOutput(ProcessBuilder.Redirect.appendTo(logFile))
 
