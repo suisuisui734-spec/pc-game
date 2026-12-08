@@ -247,7 +247,7 @@ private fun LibraryScreen(
                     Text("Android host architecture", color = PcMuted, fontSize = 12.sp)
                     Divider(color = PcSurfaceVariant)
                     StatusLine("Vulkan loader", if (vulkanAvailable) "Terdeteksi" else "Belum terverifikasi", vulkanAvailable)
-                    StatusLine("Box64 + Proton", "Launcher belum aktif", false)
+                    StatusLine("Box64 + Proton", "Launcher eksperimental", false)
                     StatusLine("Proton runtime", runtimeStatus, runtimeStatus.startsWith("Runtime siap:"))
                 }
             }
@@ -295,7 +295,7 @@ private fun ContainersScreen(games: List<PcGame>, containerIds: Set<String>, onC
                 }
             }
         }
-        item { Text("Ini menyiapkan direktori data per game. Prefix Wine/Proton belum dibuat sampai payload Proton dan launcher tersedia.", color = PcMuted, fontSize = 11.sp) }
+        item { Text("Direktori data dipisahkan per game. Proton akan membuat pfx saat peluncuran pertama jika runtime lengkap dan kompatibel.", color = PcMuted, fontSize = 11.sp) }
     }
 }
 
