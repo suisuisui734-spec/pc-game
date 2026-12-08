@@ -144,6 +144,7 @@ internal class GameLibraryRepository(context: Context) {
                 require(output.canonicalFile.parentFile == destination.canonicalFile) {
                     "Nama file dari penyedia dokumen tidak aman"
                 }
+                require(!output.exists()) { "Nama file duplikat ditemukan: $name" }
                 if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
                     require(output.mkdirs() || output.isDirectory) { "Gagal membuat folder $name" }
                     copyDocumentTree(treeUri, documentId, output, stats, depth + 1)
